@@ -23,8 +23,20 @@ function avisarAtualizacao(registro) {
   });
 }
 
+// Recarrega quando a versão nova assume — mas não na primeira abertura,
+// quando o app passa a funcionar offline pela primeira vez (ela pode estar digitando).
+export function criarRecarregador(tinhaControlador, recarregar) {
+  let recarregando = false;
+  return () => {
+    if (!tinhaControlador || recarregando) return;
+    recarregando = true;
+    recarregar();
+  };
+}
+
 async function registrarServiceWorker() {
   if (!("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol)) return;
+  const tinhaControlador = !!navigator.serviceWorker.controller;
   try {
     const registro = await navigator.serviceWorker.register("./sw.js");
     if (registro.waiting && navigator.serviceWorker.controller) avisarAtualizacao(registro);
@@ -34,12 +46,7 @@ async function registrarServiceWorker() {
         if (novo.state === "installed" && navigator.serviceWorker.controller) avisarAtualizacao(registro);
       });
     });
-    let recarregando = false;
-    navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (recarregando) return;
-      recarregando = true;
-      location.reload();
-    });
+    navigator.serviceWorker.addEventListener("controllerchange", criarRecarregador(tinhaControlador, () => location.reload()));
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") registro.update().catch(() => {});
     });
