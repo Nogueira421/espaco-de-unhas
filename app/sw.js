@@ -1,6 +1,6 @@
 // Service worker: guarda os arquivos do app para funcionar sem internet.
 // Ao publicar uma versão nova, aumente VERSAO e confira a lista ARQUIVOS.
-const VERSAO = 4;
+const VERSAO = 5;
 const CACHE = `minhas-unhas-v${VERSAO}`;
 const ARQUIVOS = [
   "./",

@@ -1,6 +1,6 @@
 # Ligar a conta na nuvem (Supabase + Google)
 
-Leva uns 20 minutos, tudo no computador. É grátis. No fim você me manda **só duas coisas**: o endereço do projeto e a chave pública. Senhas e o "segredo" do Google você nunca precisa me mandar.
+Leva uns 20 minutos, tudo no computador. É grátis. No fim você me manda **só duas coisas**: o endereço do projeto e a chave pública. Senhas, o "segredo" do Google e a chave da Brevo você nunca precisa me mandar.
 
 ## 1. Criar o projeto no Supabase
 
@@ -58,10 +58,43 @@ Essas duas são públicas: vão dentro do app e quem protege os dados são as re
 
 **Nunca mande** a `secret` / `service_role` key, a senha do banco nem o Client secret do Google.
 
+## 6. Entrar com código no e-mail (sem Google)
+
+Serve para qualquer e-mail e para o iPhone, quando o login do Google não volta para o app. Precisa de um serviço de e-mail grátis (Brevo), porque o do Supabase não deixa mudar a mensagem.
+
+**Parte A, na Brevo:**
+
+1. Entre em **brevo.com** e crie uma conta grátis.
+2. Menu do seu nome (canto de cima) → **Senders, Domains & Dedicated IPs** → **Senders** → **Add sender**. Nome: `Minhas Unhas`; e-mail: o seu Gmail. A Brevo manda um código para esse Gmail; confirme.
+3. Menu do seu nome → **SMTP & API** → aba **SMTP**. Anote o **Login** (algo como `xxxx@smtp-brevo.com`) e clique em **Generate a new SMTP key**. Copie a chave e guarde: ela é uma senha, **não me mande**.
+
+**Parte B, no Supabase:** **Authentication** → **Emails** → aba **SMTP Settings** → ligue **Enable Custom SMTP**:
+
+- **Sender email:** o Gmail que você confirmou na Brevo
+- **Sender name:** `Minhas Unhas`
+- **Host:** `smtp-relay.brevo.com`
+- **Port number:** `587`
+- **Username:** o **Login** da Brevo
+- **Password:** a **SMTP key** da Brevo
+
+Clique em **Save changes**.
+
+**Parte C, a mensagem:** ainda em **Authentication** → **Emails**, aba **Templates**. Nos modelos **Magic Link** e **Confirm signup**, troque o assunto por `Seu código do Minhas Unhas` e o corpo (em **Source**) por:
+
+```html
+<h2>Seu código do Minhas Unhas</h2>
+<p style="font-size:28px;letter-spacing:4px"><strong>{{ .Token }}</strong></p>
+<p>Digite esse número no app. Se não foi você, ignore este e-mail.</p>
+```
+
+Salve os dois.
+
+**Para entrar:** no app, **Ajustes** → **Conta na nuvem** → **Prefiro entrar com um código no e-mail**. Digite o e-mail, abra a mensagem que chegar (olhe também no spam) e digite o número.
+
 ## Bom saber
 
 - O app continua funcionando sem internet. Sem entrar na conta, nada muda.
 - Ao entrar pela primeira vez, tudo o que já está no celular sobe para a nuvem. Num celular novo, ao entrar, tudo desce.
 - Se o mesmo registro foi mudado nos dois celulares, vale a mudança mais recente.
 - Projeto grátis do Supabase é pausado depois de 7 dias sem nenhum uso. Usando o app no dia a dia isso não acontece; se acontecer, é só entrar no supabase.com e clicar em **Restore**. Os dados continuam lá, e o app segue funcionando no celular nesse meio-tempo.
-- No iPhone com o app instalado na tela inicial, o login do Google às vezes termina no Safari em vez de voltar para o app. Se acontecer, dá para ligar um e-mail próprio no Supabase (SMTP grátis da Brevo ou Resend) e entrar por código.
+- No iPhone com o app instalado na tela inicial, o login do Google às vezes termina no Safari em vez de voltar para o app. Se acontecer, use o código no e-mail (passo 6).

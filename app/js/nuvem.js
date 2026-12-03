@@ -1,4 +1,4 @@
-// Conta na nuvem (Supabase): entrar com Google e sincronizar sozinho.
+// Conta na nuvem (Supabase): entrar com Google ou código no e-mail, e sincronizar sozinho.
 // O app continua funcionando sem internet; a nuvem só recebe uma cópia e leva para outros celulares.
 import * as db from "./db.js";
 import { sincronizar } from "./sync.js";
@@ -185,6 +185,18 @@ export async function iniciarNuvem() {
 export async function entrarComGoogle() {
   const sb = await cliente();
   const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: enderecoDeVolta() } });
+  if (error) throw error;
+}
+
+export async function enviarCodigo(email) {
+  const sb = await cliente();
+  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: enderecoDeVolta() } });
+  if (error) throw error;
+}
+
+export async function confirmarCodigo(email, codigo) {
+  const sb = await cliente();
+  const { error } = await sb.auth.verifyOtp({ email, token: codigo, type: "email" });
   if (error) throw error;
 }
 
