@@ -40,3 +40,17 @@ export function rankingClientes(lista, diaInicio, diaFim) {
 export function pendentes(lista) {
   return lista.filter((a) => a.status === "feito" && !a.pago).sort(porInicio);
 }
+
+export function totalGastos(gastos) {
+  return gastos.reduce((soma, g) => soma + g.valorCentavos, 0);
+}
+
+// Meta do mês: quanto já foi recebido em relação à meta (sem meta, nada a mostrar).
+export function progressoMeta(recebidoCentavos, metaCentavos) {
+  if (!metaCentavos) return null;
+  return {
+    porcento: Math.min(100, Math.floor((recebidoCentavos / metaCentavos) * 100)),
+    faltaCentavos: Math.max(0, metaCentavos - recebidoCentavos),
+    bateu: recebidoCentavos >= metaCentavos,
+  };
+}

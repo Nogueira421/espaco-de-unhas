@@ -48,6 +48,7 @@ const ARQUIVOS = [
   "./js/views/importar-contatos.js",
   "./js/views/espera.js",
   "./js/views/bloqueios-vagas.js",
+  "./js/views/fotos.js",
 ];
 
 self.addEventListener("install", (evento) => {

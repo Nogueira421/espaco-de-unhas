@@ -1,6 +1,7 @@
 // Ficha da cliente: dados, observações, números e histórico.
 import { h, cabecalho, confirmar, toast, vazio } from "../ui.js";
-import { obterCliente, atendimentosDaCliente, contarAtendimentosDaCliente, excluirCliente, obterConfig, salvarCliente } from "../db.js";
+import { obterCliente, atendimentosDaCliente, contarAtendimentosDaCliente, excluirCliente, obterConfig, salvarCliente, fotosDaCliente } from "../db.js";
+import { secaoFotos } from "./fotos.js";
 import { formatBRL, formatData } from "../logic/format.js";
 import { resumoCliente, contarFaltas } from "../logic/clientes.js";
 import { progressoFidelidade } from "../logic/fidelidade.js";
@@ -12,7 +13,7 @@ import { abrirDetalheAtendimento } from "./atendimento-detalhe.js";
 import { irPara, atualizarTela } from "../nav.js";
 
 export async function renderFicha(el, id) {
-  const [cliente, atendimentos, config] = await Promise.all([obterCliente(id), atendimentosDaCliente(id), obterConfig()]);
+  const [cliente, atendimentos, config, fotos] = await Promise.all([obterCliente(id), atendimentosDaCliente(id), obterConfig(), fotosDaCliente(id)]);
   if (!cliente) {
     el.append(cabecalho("Cliente", { voltar: "#/clientes" }), vazio("Essa cliente não existe mais.",
       h("a", { href: "#/clientes", class: "botao botao-secundario" }, "Ver clientes")));
@@ -57,6 +58,7 @@ export async function renderFicha(el, id) {
     cliente.observacoes ? h("section", { class: "bloco" },
       h("h2", { class: "bloco-titulo" }, "Observações"),
       h("p", { class: "observacoes" }, cliente.observacoes)) : null,
+    secaoFotos(id, fotos),
     h("section", {},
       h("h2", { class: "bloco-titulo" }, "Histórico"),
       historico.length
