@@ -27,21 +27,7 @@ Leva uns 20 minutos, tudo no computador. É grátis. No fim você me manda **só
 
 Salve.
 
-## 4. Código no e-mail (o plano B do login)
-
-**Authentication** → **Emails** (ou **Email Templates**). Nos modelos **Magic Link** e **Confirm signup**, troque o corpo por:
-
-```html
-<h2>Seu código do Minhas Unhas</h2>
-<p style="font-size:28px;letter-spacing:4px"><strong>{{ .Token }}</strong></p>
-<p>Digite esse número no app. Se não foi você, ignore este e-mail.</p>
-```
-
-Assunto sugerido: `Seu código do Minhas Unhas`. Salve os dois.
-
-> O e-mail grátis do Supabase manda poucos por hora. Para uma pessoa só, sobra.
-
-## 5. Login com Google
+## 4. Login com Google
 
 **Parte A, no Supabase:** **Authentication** → **Sign In / Providers** → **Google**. Deixe a página aberta e copie o **Callback URL** (algo como `https://xxxx.supabase.co/auth/v1/callback`).
 
@@ -52,7 +38,7 @@ Assunto sugerido: `Seu código do Minhas Unhas`. Salve os dois.
    - App name: `Minhas Unhas`; e-mail de suporte: o seu.
    - Audience: **External**.
    - Contato: o seu e-mail. Aceite e crie.
-3. Em **Audience**, clique em **Publish app** → **Confirm**. (Com nome e e-mail apenas, o Google não pede verificação. Se preferir não publicar, adicione o seu Gmail em **Test users**.)
+3. Em **Audience** (Público-alvo), deixe em **Testando** e, em **Test users**, adicione o Gmail com que você vai entrar no app. (Para publicar, o Google pede mais dados de branding; para uso próprio não precisa.)
 4. **Clients** → **Create client**:
    - Application type: **Web application**; nome: `Minhas Unhas`.
    - **Authorized JavaScript origins:** `https://nogueira421.github.io`
@@ -61,7 +47,7 @@ Assunto sugerido: `Seu código do Minhas Unhas`. Salve os dois.
 
 **Parte C, de volta no Supabase:** na página do Google (Parte A), ligue **Enable Sign in with Google**, cole o **Client ID** e o **Client secret** e clique em **Save**.
 
-## 6. O que me mandar
+## 5. O que me mandar
 
 **Project Settings** → **API Keys** (ou **API**):
 
@@ -78,4 +64,4 @@ Essas duas são públicas: vão dentro do app e quem protege os dados são as re
 - Ao entrar pela primeira vez, tudo o que já está no celular sobe para a nuvem. Num celular novo, ao entrar, tudo desce.
 - Se o mesmo registro foi mudado nos dois celulares, vale a mudança mais recente.
 - Projeto grátis do Supabase é pausado depois de 7 dias sem nenhum uso. Usando o app no dia a dia isso não acontece; se acontecer, é só entrar no supabase.com e clicar em **Restore**. Os dados continuam lá, e o app segue funcionando no celular nesse meio-tempo.
-- No iPhone com o app instalado na tela inicial, o login do Google às vezes termina no Safari em vez de voltar para o app. Se acontecer, use **Prefiro entrar com um código no e-mail**.
+- No iPhone com o app instalado na tela inicial, o login do Google às vezes termina no Safari em vez de voltar para o app. Se acontecer, dá para ligar um e-mail próprio no Supabase (SMTP grátis da Brevo ou Resend) e entrar por código.

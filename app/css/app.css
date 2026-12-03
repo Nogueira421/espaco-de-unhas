@@ -445,7 +445,3 @@ a.inicial { text-decoration: none; }
 
 /* Conta na nuvem */
 #bloco-nuvem > .botao + * { margin-top: 12px; }
-.nuvem-codigo { display: grid; gap: 10px; }
-.nuvem-codigo summary { cursor: pointer; color: var(--tinta-suave); font-size: 15px; padding: 10px 0; min-height: 44px; display: flex; align-items: center; }
-.nuvem-codigo[open] summary { margin-bottom: 4px; }
-.nuvem-codigo .botao-texto { color: var(--tinta-suave); font-size: 15px; min-height: 44px; text-decoration: underline; }
