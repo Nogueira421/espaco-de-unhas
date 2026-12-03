@@ -25,10 +25,12 @@ export function abrirFolha(conteudo, { aoFechar } = {}) {
   const fechar = () => {
     if (fechada) return;
     fechada = true;
+    window.removeEventListener("hashchange", fechar);
     dialog.close();
     dialog.remove();
     aoFechar?.();
   };
+  window.addEventListener("hashchange", fechar);
   const corpo = typeof conteudo === "function" ? conteudo(fechar) : conteudo;
   dialog.append(h("div", { class: "folha-alca", "aria-hidden": "true" }), corpo);
   dialog.addEventListener("click", (e) => { if (e.target === dialog) fechar(); });

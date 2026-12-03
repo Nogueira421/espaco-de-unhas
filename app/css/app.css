@@ -315,3 +315,5 @@ textarea { min-height: 88px; resize: vertical; }
 .instalar ol { padding-left: 22px; }
 .instalar li { margin-bottom: 8px; }
 .instalar-unha { width: 72px; height: 84px; border-radius: 36px 36px 14px 14px; background: var(--cereja); margin-bottom: 8px; }
+
+a.inicial { text-decoration: none; }

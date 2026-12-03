@@ -3,6 +3,7 @@ import { h, cabecalho } from "./ui.js";
 import { lerHash } from "./nav.js";
 import { obterConfig } from "./db.js";
 import { renderAjustes } from "./views/ajustes.js";
+import { renderClientes } from "./views/clientes.js";
 
 const rotas = new Map();
 
@@ -45,7 +46,7 @@ async function renderizar() {
 const provisoria = (titulo) => (el) => el.append(cabecalho(titulo));
 
 registrarRota("agenda", provisoria("Agenda"));
-registrarRota("clientes", provisoria("Clientes"));
+registrarRota("clientes", renderClientes);
 registrarRota("caixa", provisoria("Caixa"));
 registrarRota("ajustes", renderAjustes);
 
