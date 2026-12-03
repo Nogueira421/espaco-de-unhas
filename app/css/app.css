@@ -382,3 +382,14 @@ a.inicial { text-decoration: none; }
   padding: calc(var(--topo) + 16px) 16px calc(var(--base) + 24px);
 }
 .instalar { max-width: 480px; margin: 0 auto; }
+
+/* Ranking de clientes no Caixa */
+.secao-ranking { margin-bottom: 22px; }
+.ranking a.lista-item { color: inherit; text-decoration: none; }
+.ranking-posicao {
+  flex: none; width: 30px; height: 30px; border-radius: 50%;
+  display: grid; place-items: center;
+  font: 800 15px/1 var(--fonte-titulo); font-variant-numeric: tabular-nums;
+  background: var(--nude); color: var(--tinta);
+}
+.ranking li:first-child .ranking-posicao { background: var(--cereja); color: #fff; }

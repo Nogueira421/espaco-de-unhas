@@ -23,6 +23,20 @@ export function resumoCaixa(lista, diaInicio, diaFim) {
   return { totalCentavos, quantidade, porForma };
 }
 
+// Clientes que mais vieram no período: conta os atendimentos feitos; empate decide pelo valor.
+export function rankingClientes(lista, diaInicio, diaFim) {
+  const porCliente = new Map();
+  for (const a of lista) {
+    const dia = diaDe(a.inicio);
+    if (a.status !== "feito" || dia < diaInicio || dia > diaFim) continue;
+    const r = porCliente.get(a.clienteId) || { clienteId: a.clienteId, vezes: 0, totalCentavos: 0 };
+    r.vezes += 1;
+    r.totalCentavos += a.valorCentavos;
+    porCliente.set(a.clienteId, r);
+  }
+  return [...porCliente.values()].sort((x, y) => y.vezes - x.vezes || y.totalCentavos - x.totalCentavos);
+}
+
 export function pendentes(lista) {
   return lista.filter((a) => a.status === "feito" && !a.pago).sort(porInicio);
 }
