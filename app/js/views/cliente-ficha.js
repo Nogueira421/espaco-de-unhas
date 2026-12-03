@@ -7,6 +7,7 @@ import { preencherModelo } from "../logic/whatsapp.js";
 import { botaoWhatsApp } from "../whats-ui.js";
 import { abrirFormCliente } from "./cliente-form.js";
 import { itemHorario } from "./item-horario.js";
+import { abrirDetalheAtendimento } from "./atendimento-detalhe.js";
 import { irPara, atualizarTela } from "../nav.js";
 
 export async function renderFicha(el, id) {
@@ -30,8 +31,6 @@ export async function renderFicha(el, id) {
     irPara("#/clientes");
   };
 
-  let detalhe = null;
-  try { detalhe = await import("./atendimento-detalhe.js"); } catch { /* ainda não disponível */ }
   const historico = [...atendimentos].reverse();
 
   el.append(...[
@@ -56,7 +55,7 @@ export async function renderFicha(el, id) {
       h("h2", { class: "bloco-titulo" }, "Histórico"),
       historico.length
         ? h("ul", { class: "horarios" }, historico.map((a) => itemHorario(a, cliente,
-          () => detalhe ? detalhe.abrirDetalheAtendimento(a.id, atualizarTela) : irPara(`#/agenda/${a.inicio.slice(0, 10)}`),
+          () => abrirDetalheAtendimento(a.id, atualizarTela),
           { mostrarData: true })))
         : h("p", { class: "texto-suave" }, "Nenhum atendimento ainda."),
     ),

@@ -1,0 +1,82 @@
+// Agenda: dia (padrão) e semana.
+import { h, vazio } from "../ui.js";
+import { listarClientes, atendimentosEntre } from "../db.js";
+import { formatBRL, formatData, formatHora, hojeISO, somarDias, diaDaSemana } from "../logic/format.js";
+import { atendimentosDoDia, semanaDe, totaisDoDia } from "../logic/agenda.js";
+import { renderFormAtendimento } from "./atendimento-form.js";
+import { abrirDetalheAtendimento } from "./atendimento-detalhe.js";
+import { itemHorario } from "./item-horario.js";
+import { irPara, atualizarTela } from "../nav.js";
+
+const DIA_VALIDO = /^\d{4}-\d{2}-\d{2}$/;
+
+export async function renderAgenda(el, partes, query) {
+  if (partes[0] === "novo") return renderFormAtendimento(el, { clienteId: query.cliente, dia: query.dia });
+  if (partes[0] === "editar" && partes[1]) return renderFormAtendimento(el, { id: partes[1] });
+
+  const dia = DIA_VALIDO.test(partes[0] || "") ? partes[0] : hojeISO();
+  const modo = query.ver === "semana" ? "semana" : "dia";
+  const hoje = hojeISO();
+  const semana = semanaDe(dia);
+  const [clientes, lista] = await Promise.all([
+    listarClientes(),
+    modo === "semana" ? atendimentosEntre(semana[0], semana[6]) : atendimentosEntre(dia, dia),
+  ]);
+  const porId = new Map(clientes.map((c) => [c.id, c]));
+
+  const passo = modo === "semana" ? 7 : 1;
+  const sufixo = modo === "semana" ? "?ver=semana" : "";
+  const titulo = modo === "semana"
+    ? `${formatData(semana[0]).slice(0, 5)} a ${formatData(semana[6]).slice(0, 5)}`
+    : dia === hoje ? "Hoje" : dia === somarDias(hoje, 1) ? "Amanhã" : dia === somarDias(hoje, -1) ? "Ontem" : formatData(dia).slice(0, 5);
+  const subtitulo = modo === "semana" ? "Semana" : `${diaDaSemana(dia)}, ${formatData(dia)}`;
+
+  el.append(
+    h("div", { class: "nav-data" },
+      h("button", { type: "button", class: "nav-data-seta", "aria-label": modo === "semana" ? "Semana anterior" : "Dia anterior", onclick: () => irPara(`#/agenda/${somarDias(dia, -passo)}${sufixo}`) }, "‹"),
+      h("div", { class: "nav-data-rotulo" },
+        h("h1", { class: "nav-data-grande", style: "margin:0" }, titulo),
+        h("span", { class: "nav-data-pequeno" }, subtitulo),
+        (modo === "dia" ? dia !== hoje : !semana.includes(hoje))
+          ? h("button", { type: "button", class: "nav-data-hoje", onclick: () => irPara(`#/agenda/${hoje}${sufixo}`) }, "Voltar para hoje") : ""),
+      h("button", { type: "button", class: "nav-data-seta", "aria-label": modo === "semana" ? "Próxima semana" : "Próximo dia", onclick: () => irPara(`#/agenda/${somarDias(dia, passo)}${sufixo}`) }, "›"),
+    ),
+    h("div", { class: "segmentado", role: "group", "aria-label": "Visão" },
+      h("button", { type: "button", "aria-pressed": String(modo === "dia"), onclick: () => irPara(`#/agenda/${dia}`) }, "Dia"),
+      h("button", { type: "button", "aria-pressed": String(modo === "semana"), onclick: () => irPara(`#/agenda/${dia}?ver=semana`) }, "Semana"),
+    ),
+  );
+
+  const faixa = h("div", { id: "faixa-backup" });
+  el.append(faixa);
+
+  if (modo === "semana") {
+    el.append(h("ul", { class: "semana" }, semana.map((d) => {
+      const doDia = atendimentosDoDia(lista, d).filter((a) => a.status !== "cancelado");
+      const horas = doDia.map((a) => `${formatHora(a.inicio)} ${(porId.get(a.clienteId)?.nome || "").split(" ")[0]}`).join(" · ");
+      return h("li", {}, h("button", {
+        type: "button", class: "semana-dia", "aria-current": d === hoje ? "date" : false,
+        onclick: () => irPara(`#/agenda/${d}`),
+      },
+        h("span", {}, h("span", { class: "semana-num" }, d.slice(8)), h("span", { class: "semana-nome" }, diaDaSemana(d).slice(0, 3))),
+        h("span", { class: "semana-horarios" }, horas || "Livre"),
+        h("span", { class: "semana-qtd" }, doDia.length ? String(doDia.length) : ""),
+      ));
+    })));
+  } else {
+    const doDia = atendimentosDoDia(lista, dia);
+    if (!doDia.length) {
+      el.append(vazio(dia < hoje ? "Nenhum horário neste dia." : "Nenhum horário marcado. Toque em Novo horário para marcar."));
+    } else {
+      el.append(h("ul", { class: "horarios" }, doDia.map((a) =>
+        itemHorario(a, porId.get(a.clienteId), () => abrirDetalheAtendimento(a.id, atualizarTela)))));
+      const { previstoCentavos, recebidoCentavos } = totaisDoDia(lista, dia);
+      el.append(h("div", { class: "totais" },
+        h("div", { class: "total" }, h("span", { class: "total-rotulo" }, "Previsto"), h("span", { class: "total-valor" }, formatBRL(previstoCentavos))),
+        h("div", { class: "total" }, h("span", { class: "total-rotulo" }, "Recebido"), h("span", { class: "total-valor" }, formatBRL(recebidoCentavos))),
+      ));
+    }
+  }
+
+  el.append(h("a", { href: `#/agenda/novo?dia=${dia}`, class: "botao botao-primario acao-fixa" }, "+ Novo horário"));
+}

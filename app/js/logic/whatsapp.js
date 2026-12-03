@@ -1,5 +1,5 @@
 // Links do WhatsApp com mensagem pronta. Nada é enviado automaticamente.
-import { formatData, formatHora } from "./format.js";
+import { formatData, formatHora, diaDe, somarDias } from "./format.js";
 import { descreverServico } from "./precos.js";
 
 export function normalizarTelefone(texto) {
@@ -28,4 +28,8 @@ export function variaveisDoAtendimento(atendimento, cliente) {
     hora: formatHora(atendimento.inicio),
     servico: descreverServico(atendimento),
   };
+}
+
+export function modeloParaAtendimento(atendimento, hoje) {
+  return diaDe(atendimento.inicio) === somarDias(hoje, 1) ? "lembrete" : "confirmacao";
 }

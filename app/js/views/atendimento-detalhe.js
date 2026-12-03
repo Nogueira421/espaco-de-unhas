@@ -1,0 +1,82 @@
+// Detalhe de um horário (folha inferior): situação, pagamento, WhatsApp, editar, excluir.
+import { h, abrirFolha, confirmar, toast } from "../ui.js";
+import { obterAtendimento, salvarAtendimento, excluirAtendimento, obterCliente, obterConfig } from "../db.js";
+import { formatBRL, formatData, formatHora, hojeISO, diaDaSemana } from "../logic/format.js";
+import { descreverServico } from "../logic/precos.js";
+import { preencherModelo, variaveisDoAtendimento, modeloParaAtendimento } from "../logic/whatsapp.js";
+import { abrirWhatsApp } from "../whats-ui.js";
+import { irPara } from "../nav.js";
+
+const STATUS = [["marcado", "Marcado"], ["feito", "Feito"], ["faltou", "Faltou"], ["cancelado", "Cancelado"]];
+const FORMAS = [["pix", "Pix"], ["dinheiro", "Dinheiro"], ["cartao", "Cartão"]];
+
+export async function abrirDetalheAtendimento(id, aoMudar = () => {}) {
+  let a = await obterAtendimento(id);
+  if (!a) { toast("Esse horário não existe mais"); aoMudar(); return; }
+  const [cliente, config] = await Promise.all([obterCliente(a.clienteId), obterConfig()]);
+  let mudou = false;
+
+  abrirFolha((fechar) => {
+    const corpo = h("div", {});
+    const salvar = async (parcial) => {
+      a = await salvarAtendimento({ ...a, ...parcial });
+      mudou = true;
+      desenhar();
+    };
+
+    const desenhar = () => {
+      const servico = descreverServico(a);
+      corpo.replaceChildren(
+        h("h2", { class: "folha-titulo" }, cliente?.nome || "Cliente excluída"),
+        h("p", { class: "texto-suave", style: "margin-top:-8px" },
+          `${diaDaSemana(a.inicio.slice(0, 10))}, ${formatData(a.inicio)} às ${formatHora(a.inicio)} · ${servico[0].toUpperCase()}${servico.slice(1)} · ${formatBRL(a.valorCentavos)}`),
+        a.observacao ? h("p", { class: "observacoes" }, a.observacao) : "",
+
+        h("h3", { class: "campo-rotulo" }, "Situação"),
+        h("div", { class: "pilulas", role: "group", "aria-label": "Situação" },
+          STATUS.map(([valor, rotulo]) => h("button", {
+            type: "button", "aria-pressed": String(a.status === valor),
+            onclick: () => salvar({ status: valor }),
+          }, rotulo))),
+
+        h("h3", { class: "campo-rotulo" }, "Pagamento"),
+        h("div", { class: "pilulas", role: "group", "aria-label": "Pagamento" },
+          h("button", { type: "button", "aria-pressed": String(!a.pago), onclick: () => salvar({ pago: false }) }, "A receber"),
+          h("button", { type: "button", "aria-pressed": String(!!a.pago), onclick: () => salvar({ pago: true }) }, "Pago"),
+        ),
+        a.pago ? h("div", { class: "pilulas", role: "group", "aria-label": "Forma de pagamento" },
+          FORMAS.map(([valor, rotulo]) => h("button", {
+            type: "button", "aria-pressed": String(a.formaPagamento === valor),
+            onclick: () => salvar({ formaPagamento: valor }),
+          }, rotulo))) : "",
+
+        h("div", { style: "display:grid;gap:10px;margin-top:8px" },
+          h("button", {
+            type: "button", class: "botao botao-whats botao-cheio",
+            onclick: () => {
+              const modelo = config.mensagens[modeloParaAtendimento(a, hojeISO())];
+              abrirWhatsApp(cliente?.telefone, preencherModelo(modelo, variaveisDoAtendimento(a, cliente)));
+            },
+          }, "Mandar WhatsApp"),
+          h("div", { class: "botoes-linha" },
+            h("button", { type: "button", class: "botao botao-secundario", onclick: () => { fechar(); irPara(`#/agenda/editar/${a.id}`); } }, "Editar"),
+            h("button", {
+              type: "button", class: "botao botao-perigo",
+              onclick: async () => {
+                fechar();
+                if (await confirmar("Excluir este horário? Não dá para desfazer.", { sim: "Excluir horário", perigo: true })) {
+                  await excluirAtendimento(a.id);
+                  toast("Horário excluído");
+                  aoMudar();
+                }
+              },
+            }, "Excluir"),
+          ),
+          cliente ? h("a", { href: `#/clientes/${cliente.id}`, class: "botao botao-secundario botao-cheio" }, "Ver ficha da cliente") : "",
+        ),
+      );
+    };
+    desenhar();
+    return corpo;
+  }, { aoFechar: () => { if (mudou) aoMudar(); } });
+}

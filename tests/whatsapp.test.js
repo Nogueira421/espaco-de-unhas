@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  normalizarTelefone, preencherModelo, linkWhatsApp, variaveisDoAtendimento,
+  normalizarTelefone, preencherModelo, linkWhatsApp, variaveisDoAtendimento, modeloParaAtendimento,
 } from "../app/js/logic/whatsapp.js";
 
 test("normaliza telefones digitados de vários jeitos", () => {
@@ -38,4 +38,12 @@ test("variáveis a partir do atendimento", () => {
   assert.deepEqual(variaveisDoAtendimento(a, { nome: "Carla Lima" }), {
     nome: "Carla Lima", data: "04/12/2026", hora: "14:30", servico: "mão e pé",
   });
+});
+
+
+test("horário de amanhã usa o lembrete; outros usam a confirmação", () => {
+  assert.equal(modeloParaAtendimento({ inicio: "2026-12-04T09:00" }, "2026-12-03"), "lembrete");
+  assert.equal(modeloParaAtendimento({ inicio: "2026-12-03T15:00" }, "2026-12-03"), "confirmacao");
+  assert.equal(modeloParaAtendimento({ inicio: "2026-12-10T09:00" }, "2026-12-03"), "confirmacao");
+  assert.equal(modeloParaAtendimento({ inicio: "2027-01-01T09:00" }, "2026-12-31"), "lembrete");
 });
