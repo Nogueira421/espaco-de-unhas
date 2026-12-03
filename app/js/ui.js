@@ -84,3 +84,17 @@ export function cabecalho(titulo, { voltar, direita } = {}) {
 export function vazio(texto, botao) {
   return h("div", { class: "vazio" }, h("p", {}, texto), botao || null);
 }
+
+// Evita salvar duas vezes com um toque duplo: ignora chamadas enquanto a anterior não terminou.
+export function umaVezPorVez(fn) {
+  let ocupado = false;
+  return async (...args) => {
+    if (ocupado) return undefined;
+    ocupado = true;
+    try {
+      return await fn(...args);
+    } finally {
+      ocupado = false;
+    }
+  };
+}

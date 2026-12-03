@@ -1,5 +1,5 @@
 // Formulário de horário: cliente, [Mão] [Pé], data, hora, valor e duração.
-import { h, cabecalho, campo, confirmar, toast } from "../ui.js";
+import { h, cabecalho, campo, confirmar, toast, umaVezPorVez } from "../ui.js";
 import { listarClientes, obterCliente, obterAtendimento, salvarAtendimento, atendimentosEntre, obterConfig } from "../db.js";
 import { formatBRL, parseBRL, hojeISO, formatHora, diaDe } from "../logic/format.js";
 import { precoPara, validarAtendimento } from "../logic/precos.js";
@@ -108,8 +108,7 @@ export async function renderFormAtendimento(el, { id, clienteId, dia }) {
     h("button", { type: "submit", class: "botao botao-primario botao-cheio" }, existente ? "Salvar alterações" : "Marcar horário"),
   );
 
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
+  const enviar = umaVezPorVez(async () => {
     const candidato = {
       ...estado,
       inicio: data.value && hora.value ? `${data.value}T${hora.value.slice(0, 5)}` : "",
@@ -132,6 +131,7 @@ export async function renderFormAtendimento(el, { id, clienteId, dia }) {
     toast(existente ? "Horário atualizado" : "Horário marcado");
     irPara(`#/agenda/${diaDe(salvo.inicio)}`);
   });
+  form.addEventListener("submit", (e) => { e.preventDefault(); enviar(); });
 
   el.append(cabecalho(existente ? "Editar horário" : "Novo horário", { voltar: `#/agenda/${diaInicial}` }), form);
 }
