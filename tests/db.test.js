@@ -82,3 +82,11 @@ test("substituirTudo com dados inválidos não muda nada", async () => {
   await assert.rejects(db.substituirTudo({ clientes: null, atendimentos: [] }));
   assert.deepEqual((await db.listarClientes()).map((c) => c.nome), ["Fica"]);
 });
+
+test("se o sistema fechar a conexão do banco, o app reconecta sozinho", async () => {
+  await db.salvarCliente({ nome: "Antes" });
+  const banco = await db.abrirBanco();
+  banco.close(); // simula o iPhone derrubando a conexão com o app em segundo plano
+  await db.salvarCliente({ nome: "Depois" });
+  assert.deepEqual((await db.listarClientes()).map((c) => c.nome), ["Antes", "Depois"]);
+});

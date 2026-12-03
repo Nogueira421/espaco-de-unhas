@@ -18,13 +18,17 @@ export function registrarRota(prefixo, render) {
 let renderAtual = 0;
 async function renderizar() {
   const id = ++renderAtual;
-  let { partes, query } = lerHash();
+  const { partes, query } = lerHash();
 
-  const config = await obterConfig();
-  aplicarTema(config.tema);
-  if (!config.precosConfirmados && partes[0] !== "ajustes") {
-    location.replace("#/ajustes?primeira=1");
-    return;
+  try {
+    const config = await obterConfig();
+    aplicarTema(config.tema);
+    if (!config.precosConfirmados && partes[0] !== "ajustes") {
+      location.replace("#/ajustes?primeira=1");
+      return;
+    }
+  } catch (e) {
+    console.error(e); // a tela abaixo tenta de novo e mostra o erro, se houver
   }
 
   const aba = rotas.has(partes[0]) ? partes[0] : "agenda";
@@ -38,7 +42,7 @@ async function renderizar() {
     await rotas.get(aba)(nova, partes.slice(1), query);
   } catch (e) {
     console.error(e);
-    nova.replaceChildren(h("p", { class: "erro-geral" }, "Algo deu errado ao abrir esta tela. Feche e abra o app de novo."));
+    nova.replaceChildren(h("p", { class: "erro-geral" }, "Não foi possível abrir esta tela. Toque em outra aba e volte; se continuar, feche e abra o app de novo."));
   }
   if (id !== renderAtual) return;
   const rolagem = window.scrollY;

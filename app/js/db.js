@@ -5,7 +5,7 @@ const NOME = "minhas-unhas";
 const VERSAO = 1;
 let conexao = null;
 
-function abrir() {
+export function abrirBanco() {
   if (conexao) return conexao;
   conexao = new Promise((resolve, reject) => {
     const req = indexedDB.open(NOME, VERSAO);
@@ -19,7 +19,13 @@ function abrir() {
       }
       if (!banco.objectStoreNames.contains("config")) banco.createObjectStore("config");
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      const banco = req.result;
+      // O iPhone pode derrubar a conexão com o app em segundo plano: esquece e reabre na próxima vez.
+      banco.onclose = () => { conexao = null; };
+      banco.onversionchange = () => { banco.close(); conexao = null; };
+      resolve(banco);
+    };
     req.onerror = () => { conexao = null; reject(req.error); };
   });
   return conexao;
@@ -30,14 +36,25 @@ const pedido = (req) => new Promise((resolve, reject) => {
   req.onerror = () => reject(req.error);
 });
 
+function criarTransacao(banco, stores, modo) {
+  return banco.transaction(stores, modo);
+}
+
 async function transacao(stores, modo, fn) {
-  const banco = await abrir();
-  const tx = banco.transaction(stores, modo);
+  let tx;
+  try {
+    tx = criarTransacao(await abrirBanco(), stores, modo);
+  } catch (e) {
+    if (e?.name !== "InvalidStateError") throw e;
+    conexao = null; // conexão morta (fechada pelo sistema): reabre uma vez
+    tx = criarTransacao(await abrirBanco(), stores, modo);
+  }
   const fim = new Promise((resolve, reject) => {
     tx.oncomplete = resolve;
     tx.onerror = () => reject(tx.error);
     tx.onabort = () => reject(tx.error || new Error("Transação cancelada"));
   });
+  fim.catch(() => {}); // o erro chega pelo await abaixo; evita aviso de rejeição não tratada
   const resultado = await fn(tx);
   await fim;
   return resultado;
