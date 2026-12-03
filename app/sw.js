@@ -1,6 +1,6 @@
 // Service worker: guarda os arquivos do app para funcionar sem internet.
 // Ao publicar uma versão nova, aumente VERSAO e confira a lista ARQUIVOS.
-const VERSAO = 1;
+const VERSAO = 2;
 const CACHE = `minhas-unhas-v${VERSAO}`;
 const ARQUIVOS = [
   "./",
@@ -29,6 +29,7 @@ const ARQUIVOS = [
   "./js/logic/sumidas.js",
   "./js/logic/backup.js",
   "./js/logic/clientes.js",
+  "./js/logic/lembretes.js",
   "./js/views/agenda.js",
   "./js/views/atendimento-form.js",
   "./js/views/atendimento-detalhe.js",
@@ -38,6 +39,7 @@ const ARQUIVOS = [
   "./js/views/cliente-form.js",
   "./js/views/caixa.js",
   "./js/views/ajustes.js",
+  "./js/views/lembretes.js",
 ];
 
 self.addEventListener("install", (evento) => {

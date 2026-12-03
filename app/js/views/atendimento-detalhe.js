@@ -5,6 +5,7 @@ import { formatBRL, formatData, formatHora, hojeISO, diaDaSemana } from "../logi
 import { descreverServico } from "../logic/precos.js";
 import { preencherModelo, variaveisDoAtendimento, modeloParaAtendimento } from "../logic/whatsapp.js";
 import { abrirWhatsApp } from "../whats-ui.js";
+import { marcarLembreteEnviado } from "../logic/lembretes.js";
 import { irPara } from "../nav.js";
 
 const STATUS = [["marcado", "Marcado"], ["feito", "Feito"], ["faltou", "Faltou"], ["cancelado", "Cancelado"]];
@@ -53,9 +54,17 @@ export async function abrirDetalheAtendimento(id, aoMudar = () => {}) {
         h("div", { style: "display:grid;gap:10px;margin-top:8px" },
           h("button", {
             type: "button", class: "botao botao-whats botao-cheio",
-            onclick: () => {
-              const modelo = config.mensagens[modeloParaAtendimento(a, hojeISO())];
-              abrirWhatsApp(cliente?.telefone, preencherModelo(modelo, variaveisDoAtendimento(a, cliente)));
+            onclick: async () => {
+              const qual = modeloParaAtendimento(a, hojeISO());
+              const abriu = abrirWhatsApp(cliente?.telefone, preencherModelo(config.mensagens[qual], variaveisDoAtendimento(a, cliente)));
+              if (abriu && qual === "lembrete" && a.status === "marcado") {
+                try {
+                  a = await salvarAtendimento(marcarLembreteEnviado(a));
+                  mudou = true;
+                } catch (e) {
+                  console.error(e);
+                }
+              }
             },
           }, "Mandar WhatsApp"),
           h("div", { class: "botoes-linha" },

@@ -320,6 +320,15 @@ textarea { min-height: 88px; resize: vertical; }
 .faixa p { margin: 0; flex: 1 1 180px; }
 .faixa .botao { min-height: 40px; padding: 0 14px; font-size: 15px; }
 
+/* Lembretes de amanhã */
+.lembretes-resumo { font-weight: 650; margin: 0 0 12px; }
+.horario.lembrete { cursor: default; }
+.lembrete-feito .unha { background: var(--menta); }
+.lembrete-enviar { min-height: 40px; padding: 0 16px; font-size: 15px; }
+.lembrete-acoes { display: grid; justify-items: end; gap: 2px; }
+.lembrete-enviado { font-size: 14px; font-weight: 700; color: var(--menta-texto); }
+.lembrete-sem-telefone { font-size: 14px; font-weight: 600; color: var(--ambar-texto); }
+
 /* Caixa */
 .caixa-total { text-align: center; padding: 8px 0 18px; }
 .caixa-total-valor { display: block; font: 800 40px/1.1 var(--fonte-titulo); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }

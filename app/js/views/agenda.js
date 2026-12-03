@@ -7,6 +7,8 @@ import { atendimentosDoDia, semanaDe, totaisDoDia } from "../logic/agenda.js";
 import { renderFormAtendimento } from "./atendimento-form.js";
 import { abrirDetalheAtendimento } from "./atendimento-detalhe.js";
 import { itemHorario } from "./item-horario.js";
+import { renderLembretes } from "./lembretes.js";
+import { contarLembretesPendentes } from "../logic/lembretes.js";
 import { irPara, atualizarTela } from "../nav.js";
 
 const DIA_VALIDO = /^\d{4}-\d{2}-\d{2}$/;
@@ -14,15 +16,19 @@ const DIA_VALIDO = /^\d{4}-\d{2}-\d{2}$/;
 export async function renderAgenda(el, partes, query) {
   if (partes[0] === "novo") return renderFormAtendimento(el, { clienteId: query.cliente, dia: query.dia });
   if (partes[0] === "editar" && partes[1]) return renderFormAtendimento(el, { id: partes[1] });
+  if (partes[0] === "lembretes") return renderLembretes(el);
 
   const dia = DIA_VALIDO.test(partes[0] || "") ? partes[0] : hojeISO();
   const modo = query.ver === "semana" ? "semana" : "dia";
   const hoje = hojeISO();
   const semana = semanaDe(dia);
-  const [clientes, lista, config] = await Promise.all([
+  const amanha = somarDias(hoje, 1);
+  const mostrarLembretes = modo === "dia" && dia === hoje;
+  const [clientes, lista, config, deAmanha] = await Promise.all([
     listarClientes(),
     modo === "semana" ? atendimentosEntre(semana[0], semana[6]) : atendimentosEntre(dia, dia),
     obterConfig(),
+    mostrarLembretes ? atendimentosEntre(amanha, amanha) : [],
   ]);
   const porId = new Map(clientes.map((c) => [c.id, c]));
 
@@ -51,6 +57,13 @@ export async function renderAgenda(el, partes, query) {
 
   const aviso = faixaBackup(config);
   if (aviso) el.append(aviso);
+
+  const faltam = mostrarLembretes ? contarLembretesPendentes(deAmanha, hoje) : 0;
+  if (faltam) {
+    el.append(h("div", { class: "faixa", role: "status" },
+      h("p", {}, faltam === 1 ? "1 lembrete de amanhã para enviar." : `${faltam} lembretes de amanhã para enviar.`),
+      h("a", { href: "#/agenda/lembretes", class: "botao botao-whats" }, "Enviar lembretes")));
+  }
 
   if (modo === "semana") {
     el.append(h("ul", { class: "semana" }, semana.map((d) => {
