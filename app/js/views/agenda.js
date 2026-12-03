@@ -1,6 +1,10 @@
 // Agenda: dia (padrão) e semana.
 import { h, vazio } from "../ui.js";
-import { listarClientes, atendimentosEntre, obterConfig } from "../db.js";
+import { listarClientes, atendimentosEntre, obterConfig, listarItens } from "../db.js";
+import { renderEspera } from "./espera.js";
+import { ehAniversarioHoje } from "../logic/aniversario.js";
+import { preencherModelo } from "../logic/whatsapp.js";
+import { botaoWhatsApp } from "../whats-ui.js";
 import { faixaBackup } from "../backup-ui.js";
 import { formatBRL, formatData, formatHora, hojeISO, somarDias, diaDaSemana } from "../logic/format.js";
 import { atendimentosDoDia, semanaDe, totaisDoDia } from "../logic/agenda.js";
@@ -17,6 +21,7 @@ export async function renderAgenda(el, partes, query) {
   if (partes[0] === "novo") return renderFormAtendimento(el, { clienteId: query.cliente, dia: query.dia });
   if (partes[0] === "editar" && partes[1]) return renderFormAtendimento(el, { id: partes[1] });
   if (partes[0] === "lembretes") return renderLembretes(el);
+  if (partes[0] === "espera") return renderEspera(el, query);
 
   const dia = DIA_VALIDO.test(partes[0] || "") ? partes[0] : hojeISO();
   const modo = query.ver === "semana" ? "semana" : "dia";
@@ -24,11 +29,12 @@ export async function renderAgenda(el, partes, query) {
   const semana = semanaDe(dia);
   const amanha = somarDias(hoje, 1);
   const mostrarLembretes = modo === "dia" && dia === hoje;
-  const [clientes, lista, config, deAmanha] = await Promise.all([
+  const [clientes, lista, config, deAmanha, espera] = await Promise.all([
     listarClientes(),
     modo === "semana" ? atendimentosEntre(semana[0], semana[6]) : atendimentosEntre(dia, dia),
     obterConfig(),
     mostrarLembretes ? atendimentosEntre(amanha, amanha) : [],
+    listarItens("espera"),
   ]);
   const porId = new Map(clientes.map((c) => [c.id, c]));
 
@@ -57,6 +63,14 @@ export async function renderAgenda(el, partes, query) {
 
   const aviso = faixaBackup(config);
   if (aviso) el.append(aviso);
+
+  if (mostrarLembretes) {
+    for (const c of clientes.filter((x) => ehAniversarioHoje(x, hoje))) {
+      el.append(h("div", { class: "faixa", role: "status" },
+        h("p", {}, `Hoje é aniversário de ${c.nome} 🎂`),
+        botaoWhatsApp("Mandar parabéns", c.telefone, () => preencherModelo(config.mensagens.aniversario, { nome: c.nome }))));
+    }
+  }
 
   const faltam = mostrarLembretes ? contarLembretesPendentes(deAmanha, hoje, clientes) : 0;
   if (faltam) {
@@ -92,6 +106,10 @@ export async function renderAgenda(el, partes, query) {
       ));
     }
   }
+
+  const naEspera = espera.filter((e) => clientes.some((c) => c.id === e.clienteId)).length;
+  el.append(h("p", { class: "links-agenda" },
+    h("a", { href: "#/agenda/espera" }, naEspera ? `Lista de espera (${naEspera})` : "Lista de espera")));
 
   el.append(h("a", { href: `#/agenda/novo?dia=${dia}`, class: "botao botao-primario acao-fixa" }, "+ Novo horário"));
 }

@@ -32,6 +32,8 @@ const ARQUIVOS = [
   "./js/logic/lembretes.js",
   "./js/logic/contatos.js",
   "./js/logic/fidelidade.js",
+  "./js/logic/retorno.js",
+  "./js/logic/aniversario.js",
   "./js/views/agenda.js",
   "./js/views/atendimento-form.js",
   "./js/views/atendimento-detalhe.js",
@@ -43,6 +45,7 @@ const ARQUIVOS = [
   "./js/views/ajustes.js",
   "./js/views/lembretes.js",
   "./js/views/importar-contatos.js",
+  "./js/views/espera.js",
 ];
 
 self.addEventListener("install", (evento) => {

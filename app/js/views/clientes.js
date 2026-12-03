@@ -1,9 +1,12 @@
-// Lista de clientes com busca, e a lista de clientes sumidas.
+// Lista de clientes com busca, e as listas de retorno, sumidas e aniversários.
 import { h, cabecalho, vazio } from "../ui.js";
 import { listarClientes, listarAtendimentos, obterConfig } from "../db.js";
 import { filtrarClientes } from "../logic/clientes.js";
 import { clientesSumidas } from "../logic/sumidas.js";
-import { agoraLocal, formatData } from "../logic/format.js";
+import { clientesParaRetorno } from "../logic/retorno.js";
+import { aniversariantesDoMes, ehAniversarioHoje } from "../logic/aniversario.js";
+import { agoraLocal, formatData, hojeISO, nomeMes } from "../logic/format.js";
+import { descreverServico } from "../logic/precos.js";
 import { preencherModelo } from "../logic/whatsapp.js";
 import { botaoWhatsApp } from "../whats-ui.js";
 import { abrirFormCliente } from "./cliente-form.js";
@@ -17,7 +20,7 @@ export async function renderClientes(el, partes, query) {
   if (partes[0] === "importar") return renderImportarContatos(el);
   if (partes[0]) return renderFicha(el, partes[0]);
 
-  const filtro = query.ver === "sumidas" ? "sumidas" : "todas";
+  const filtro = ["retorno", "sumidas", "aniversarios"].includes(query.ver) ? query.ver : "todas";
   const [clientes, config] = await Promise.all([listarClientes(), obterConfig()]);
 
   const novaCliente = async () => {
@@ -27,11 +30,44 @@ export async function renderClientes(el, partes, query) {
 
   el.append(
     cabecalho("Clientes", { direita: h("button", { type: "button", class: "cabecalho-acao", "aria-label": "Nova cliente", onclick: novaCliente }, "+") }),
-    h("div", { class: "segmentado", role: "group", "aria-label": "Mostrar" },
+    h("div", { class: "segmentado segmentado-quatro", role: "group", "aria-label": "Mostrar" },
       h("button", { type: "button", "aria-pressed": String(filtro === "todas"), onclick: () => irPara("#/clientes") }, `Todas (${clientes.length})`),
+      h("button", { type: "button", "aria-pressed": String(filtro === "retorno"), onclick: () => irPara("#/clientes?ver=retorno") }, "Retorno"),
       h("button", { type: "button", "aria-pressed": String(filtro === "sumidas"), onclick: () => irPara("#/clientes?ver=sumidas") }, "Sumidas"),
+      h("button", { type: "button", "aria-pressed": String(filtro === "aniversarios"), onclick: () => irPara("#/clientes?ver=aniversarios") }, "Aniversários"),
     ),
   );
+
+  const linhaComWhats = (cliente, sub, rotulo, texto) => h("li", {},
+    h("div", { class: "lista-item" },
+      h("a", { href: `#/clientes/${cliente.id}`, class: "inicial", "aria-hidden": "true", tabindex: "-1" }, inicial(cliente.nome)),
+      h("a", { href: `#/clientes/${cliente.id}`, class: "lista-item-texto", style: "text-decoration:none" },
+        h("span", { class: "lista-item-titulo" }, cliente.nome),
+        h("span", { class: "lista-item-sub" }, sub)),
+      botaoWhatsApp(rotulo, cliente.telefone, () => texto),
+    ));
+
+  if (filtro === "retorno") {
+    const atendimentos = await listarAtendimentos();
+    const lista = clientesParaRetorno(clientes, atendimentos, agoraLocal(), config);
+    el.append(h("p", { class: "texto-suave" }, `Clientes que passaram do tempo de voltar (${config.diasRetorno} dias, ou o tempo de manutenção do extra) e ainda não marcaram.`));
+    if (!lista.length) { el.append(vazio("Ninguém atrasada para voltar.")); return; }
+    el.append(h("ul", { class: "lista" }, lista.map(({ cliente, ultimo, diasSemVir }) =>
+      linhaComWhats(cliente, `Há ${diasSemVir} dias · ${descreverServico(ultimo)}`, "Chamar",
+        preencherModelo(config.mensagens.retorno, { nome: cliente.nome, servico: descreverServico(ultimo) })))));
+    return;
+  }
+
+  if (filtro === "aniversarios") {
+    const hoje = hojeISO();
+    const lista = aniversariantesDoMes(clientes, hoje);
+    el.append(h("p", { class: "texto-suave" }, `Aniversários de ${nomeMes(Number(hoje.slice(0, 4)), Number(hoje.slice(5, 7))).split(" ")[0].toLowerCase()}. Cadastre o aniversário na ficha de cada cliente.`));
+    if (!lista.length) { el.append(vazio("Nenhum aniversário este mês.")); return; }
+    el.append(h("ul", { class: "lista" }, lista.map((c) =>
+      linhaComWhats(c, ehAniversarioHoje(c, hoje) ? "Hoje! 🎂" : `Dia ${c.aniversario.slice(3)}`, "Parabéns",
+        preencherModelo(config.mensagens.aniversario, { nome: c.nome })))));
+    return;
+  }
 
   if (filtro === "sumidas") {
     const atendimentos = await listarAtendimentos();

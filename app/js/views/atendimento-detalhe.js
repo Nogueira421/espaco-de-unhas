@@ -1,6 +1,7 @@
 // Detalhe de um horário (folha inferior): situação, pagamento, WhatsApp, editar, excluir.
 import { h, abrirFolha, confirmar, toast } from "../ui.js";
-import { obterAtendimento, salvarAtendimento, excluirAtendimento, obterCliente, obterConfig } from "../db.js";
+import { obterAtendimento, salvarAtendimento, excluirAtendimento, obterCliente, obterConfig, listarItens } from "../db.js";
+import { agoraLocal } from "../logic/format.js";
 import { formatBRL, formatData, formatHora, hojeISO, diaDaSemana } from "../logic/format.js";
 import { descreverServico } from "../logic/precos.js";
 import { preencherModelo, variaveisDoAtendimento, modeloParaAtendimento } from "../logic/whatsapp.js";
@@ -37,7 +38,11 @@ export async function abrirDetalheAtendimento(id, aoMudar = () => {}) {
         h("div", { class: "pilulas", role: "group", "aria-label": "Situação" },
           STATUS.map(([valor, rotulo]) => h("button", {
             type: "button", "aria-pressed": String(a.status === valor),
-            onclick: () => salvar({ status: valor }),
+            onclick: async () => {
+              const antes = a.status;
+              await salvar({ status: valor });
+              if (valor === "cancelado" && antes !== "cancelado" && a.inicio > agoraLocal()) avisarEspera(a.inicio);
+            },
           }, rotulo))),
 
         h("h3", { class: "campo-rotulo" }, "Pagamento"),
@@ -92,4 +97,16 @@ export async function abrirDetalheAtendimento(id, aoMudar = () => {}) {
     desenhar();
     return corpo;
   }, { aoFechar: () => { if (mudou) aoMudar(); } });
+}
+
+async function avisarEspera(inicio) {
+  try {
+    const n = (await listarItens("espera")).length;
+    if (!n) return;
+    toast(n === 1 ? "Horário livre. 1 cliente na lista de espera." : `Horário livre. ${n} clientes na lista de espera.`, {
+      acao: "Avisar", fixo: true, aoTocar: () => irPara(`#/agenda/espera?vaga=${encodeURIComponent(inicio)}`),
+    });
+  } catch (e) {
+    console.error(e);
+  }
 }
