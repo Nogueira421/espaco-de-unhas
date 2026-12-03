@@ -317,3 +317,9 @@ textarea { min-height: 88px; resize: vertical; }
 .instalar-unha { width: 72px; height: 84px; border-radius: 36px 36px 14px 14px; background: var(--cereja); margin-bottom: 8px; }
 
 a.inicial { text-decoration: none; }
+.instalar-fundo {
+  position: fixed; inset: 0; z-index: 100; overflow-y: auto;
+  background: var(--papel);
+  padding: calc(var(--topo) + 16px) 16px calc(var(--base) + 24px);
+}
+.instalar { max-width: 480px; margin: 0 auto; }

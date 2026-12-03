@@ -6,6 +6,7 @@ import { renderAjustes } from "./views/ajustes.js";
 import { renderClientes } from "./views/clientes.js";
 import { renderAgenda } from "./views/agenda.js";
 import { renderCaixa } from "./views/caixa.js";
+import { iniciarPWA } from "./pwa.js";
 
 const rotas = new Map();
 
@@ -54,3 +55,4 @@ registrarRota("ajustes", renderAjustes);
 window.addEventListener("hashchange", renderizar);
 window.addEventListener("atualizar-tela", renderizar);
 renderizar();
+iniciarPWA();
