@@ -1,10 +1,11 @@
 // Ponto de entrada: roteador por hash e barra de abas.
-import { h, cabecalho } from "./ui.js";
+import { h } from "./ui.js";
 import { lerHash } from "./nav.js";
 import { obterConfig } from "./db.js";
 import { renderAjustes } from "./views/ajustes.js";
 import { renderClientes } from "./views/clientes.js";
 import { renderAgenda } from "./views/agenda.js";
+import { renderCaixa } from "./views/caixa.js";
 
 const rotas = new Map();
 
@@ -44,11 +45,10 @@ async function renderizar() {
   window.scrollTo(0, mesmaTela ? rolagem : 0);
 }
 
-const provisoria = (titulo) => (el) => el.append(cabecalho(titulo));
 
 registrarRota("agenda", renderAgenda);
 registrarRota("clientes", renderClientes);
-registrarRota("caixa", provisoria("Caixa"));
+registrarRota("caixa", renderCaixa);
 registrarRota("ajustes", renderAjustes);
 
 window.addEventListener("hashchange", renderizar);
