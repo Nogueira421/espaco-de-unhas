@@ -32,5 +32,10 @@ test("conta os lembretes de amanhã que ainda faltam enviar", () => {
     at("3", "2026-12-04T10:00"),
     at("4", "2026-12-05T10:00"),
   ];
-  assert.equal(contarLembretesPendentes(lista, "2026-12-03"), 2);
+  const clientes = [
+    { id: "c1", telefone: "(11) 90000-0001" },
+    { id: "c2", telefone: "(11) 90000-0002" },
+    { id: "c3", telefone: "" },
+  ];
+  assert.equal(contarLembretesPendentes(lista, "2026-12-03", clientes), 1);
 });

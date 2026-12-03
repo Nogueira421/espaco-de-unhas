@@ -4,7 +4,7 @@ import { listarClientes, atendimentosEntre, obterConfig, salvarAtendimento } fro
 import { formatData, formatHora, hojeISO, somarDias, diaDaSemana } from "../logic/format.js";
 import { descreverServico } from "../logic/precos.js";
 import { preencherModelo, variaveisDoAtendimento, normalizarTelefone } from "../logic/whatsapp.js";
-import { lembretesDeAmanha, lembreteEnviado, marcarLembreteEnviado } from "../logic/lembretes.js";
+import { lembretesDeAmanha, lembreteEnviado, marcarLembreteEnviado, contarLembretesPendentes } from "../logic/lembretes.js";
 import { abrirWhatsApp } from "../whats-ui.js";
 
 export async function renderLembretes(el) {
@@ -26,8 +26,10 @@ export async function renderLembretes(el) {
 
   const resumo = h("p", { class: "lembretes-resumo", role: "status" });
   const atualizarResumo = () => {
-    const faltam = itens.filter((a) => !lembreteEnviado(a)).length;
-    resumo.textContent = faltam ? `Falta enviar ${faltam} de ${itens.length}.` : "Todos os lembretes foram enviados.";
+    const faltam = contarLembretesPendentes(itens, hoje, clientes);
+    const semTelefone = itens.filter((a) => !normalizarTelefone(porId.get(a.clienteId)?.telefone)).length;
+    const extra = semTelefone === 1 ? " 1 cliente está sem telefone." : semTelefone ? ` ${semTelefone} clientes estão sem telefone.` : "";
+    resumo.textContent = (faltam ? (faltam === 1 ? "Falta enviar 1 lembrete." : `Falta enviar ${faltam} lembretes.`) : "Todos os lembretes foram enviados.") + extra;
   };
 
   const linha = (a) => {

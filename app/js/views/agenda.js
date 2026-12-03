@@ -58,7 +58,7 @@ export async function renderAgenda(el, partes, query) {
   const aviso = faixaBackup(config);
   if (aviso) el.append(aviso);
 
-  const faltam = mostrarLembretes ? contarLembretesPendentes(deAmanha, hoje) : 0;
+  const faltam = mostrarLembretes ? contarLembretesPendentes(deAmanha, hoje, clientes) : 0;
   if (faltam) {
     el.append(h("div", { class: "faixa", role: "status" },
       h("p", {}, faltam === 1 ? "1 lembrete de amanhã para enviar." : `${faltam} lembretes de amanhã para enviar.`),

@@ -8,11 +8,13 @@ import { preencherModelo } from "../logic/whatsapp.js";
 import { botaoWhatsApp } from "../whats-ui.js";
 import { abrirFormCliente } from "./cliente-form.js";
 import { renderFicha } from "./cliente-ficha.js";
+import { renderImportarContatos } from "./importar-contatos.js";
 import { irPara } from "../nav.js";
 
 const inicial = (nome) => (nome.trim()[0] || "?").toUpperCase();
 
 export async function renderClientes(el, partes, query) {
+  if (partes[0] === "importar") return renderImportarContatos(el);
   if (partes[0]) return renderFicha(el, partes[0]);
 
   const filtro = query.ver === "sumidas" ? "sumidas" : "todas";
@@ -53,7 +55,9 @@ export async function renderClientes(el, partes, query) {
 
   if (!clientes.length) {
     el.append(vazio("Você ainda não cadastrou nenhuma cliente.",
-      h("button", { type: "button", class: "botao botao-primario", onclick: novaCliente }, "Cadastrar primeira cliente")));
+      h("div", { style: "display:grid;gap:10px;justify-items:center" },
+        h("button", { type: "button", class: "botao botao-primario", onclick: novaCliente }, "Cadastrar primeira cliente"),
+        h("a", { href: "#/clientes/importar", class: "botao botao-secundario" }, "Importar dos contatos do celular"))));
     return;
   }
 
@@ -72,5 +76,6 @@ export async function renderClientes(el, partes, query) {
   busca.addEventListener("input", desenhar);
   desenhar();
   el.append(h("div", { class: "busca" }, busca), lista,
+    h("p", { style: "text-align:center;margin:16px 0 90px" }, h("a", { href: "#/clientes/importar", class: "link-importar" }, "Importar dos contatos do celular")),
     h("button", { type: "button", class: "botao botao-primario acao-fixa", onclick: novaCliente }, "+ Nova cliente"));
 }
