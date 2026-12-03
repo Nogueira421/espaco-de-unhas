@@ -6,6 +6,7 @@ import { formatBRL, formatData, formatHora, hojeISO, diaDaSemana } from "../logi
 import { descreverServico } from "../logic/precos.js";
 import { preencherModelo, variaveisDoAtendimento, modeloParaAtendimento } from "../logic/whatsapp.js";
 import { abrirWhatsApp, cobrarNoWhatsApp } from "../whats-ui.js";
+import { porNoCalendario } from "../calendario-ui.js";
 import { marcarLembreteEnviado } from "../logic/lembretes.js";
 import { irPara } from "../nav.js";
 
@@ -72,6 +73,10 @@ export async function abrirDetalheAtendimento(id, aoMudar = () => {}) {
               }
             },
           }, "Mandar WhatsApp"),
+          a.status === "marcado" && a.inicio > agoraLocal() ? h("button", {
+            type: "button", class: "botao botao-secundario botao-cheio",
+            onclick: () => porNoCalendario([a], new Map(cliente ? [[cliente.id, cliente]] : [])),
+          }, "Pôr no calendário do celular") : "",
           a.status === "feito" && !a.pago ? h("button", {
             type: "button", class: "botao botao-secundario botao-cheio",
             onclick: () => cobrarNoWhatsApp(a, cliente, config),

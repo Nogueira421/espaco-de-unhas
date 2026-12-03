@@ -3,12 +3,13 @@ import { h, vazio } from "../ui.js";
 import { listarClientes, atendimentosEntre, obterConfig, listarItens, bloqueiosEntre } from "../db.js";
 import { itemBloqueio, abrirBloqueio, abrirVagas } from "./bloqueios-vagas.js";
 import { porInicio } from "../logic/agenda.js";
+import { porNoCalendario } from "../calendario-ui.js";
 import { renderEspera } from "./espera.js";
 import { ehAniversarioHoje } from "../logic/aniversario.js";
 import { preencherModelo } from "../logic/whatsapp.js";
 import { botaoWhatsApp } from "../whats-ui.js";
 import { faixaBackup } from "../backup-ui.js";
-import { formatBRL, formatData, formatHora, hojeISO, somarDias, diaDaSemana } from "../logic/format.js";
+import { formatBRL, formatData, formatHora, hojeISO, somarDias, diaDaSemana, agoraLocal } from "../logic/format.js";
 import { atendimentosDoDia, semanaDe, totaisDoDia } from "../logic/agenda.js";
 import { renderFormAtendimento } from "./atendimento-form.js";
 import { abrirDetalheAtendimento } from "./atendimento-detalhe.js";
@@ -116,7 +117,14 @@ export async function renderAgenda(el, partes, query) {
   el.append(h("div", { class: "links-agenda" },
     h("button", { type: "button", class: "link-botao", onclick: abrirVagas }, "Vagas da semana"),
     h("a", { href: "#/agenda/espera" }, naEspera ? `Lista de espera (${naEspera})` : "Lista de espera"),
-    h("button", { type: "button", class: "link-botao", onclick: () => abrirBloqueio(dia) }, "Bloquear horário")));
+    h("button", { type: "button", class: "link-botao", onclick: () => abrirBloqueio(dia) }, "Bloquear horário"),
+    h("button", {
+      type: "button", class: "link-botao",
+      onclick: async () => {
+        const proximos = (await atendimentosEntre(hoje, somarDias(hoje, 6))).filter((a) => a.status === "marcado" && a.inicio > agoraLocal()).sort(porInicio);
+        porNoCalendario(proximos, porId);
+      },
+    }, "Semana no calendário")));
 
   el.append(h("a", { href: `#/agenda/novo?dia=${dia}`, class: "botao botao-primario acao-fixa" }, "+ Novo horário"));
 }

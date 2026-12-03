@@ -1,6 +1,6 @@
 // Service worker: guarda os arquivos do app para funcionar sem internet.
 // Ao publicar uma versão nova, aumente VERSAO e confira a lista ARQUIVOS.
-const VERSAO = 2;
+const VERSAO = 3;
 const CACHE = `minhas-unhas-v${VERSAO}`;
 const ARQUIVOS = [
   "./",
@@ -20,6 +20,7 @@ const ARQUIVOS = [
   "./js/whats-ui.js",
   "./js/backup-ui.js",
   "./js/compartilhar.js",
+  "./js/calendario-ui.js",
   "./js/logic/format.js",
   "./js/logic/defaults.js",
   "./js/logic/precos.js",
@@ -35,6 +36,7 @@ const ARQUIVOS = [
   "./js/logic/retorno.js",
   "./js/logic/aniversario.js",
   "./js/logic/vagas.js",
+  "./js/logic/calendario.js",
   "./js/views/agenda.js",
   "./js/views/atendimento-form.js",
   "./js/views/atendimento-detalhe.js",
