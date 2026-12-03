@@ -407,7 +407,7 @@ a.inicial { text-decoration: none; }
 .extra-topo { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
 .extra-topo input { flex: 1; }
 .extra-remover { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--linha); background: none; color: var(--tinta-suave); font-size: 22px; line-height: 1; cursor: pointer; }
-.campos-tripla { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.campos-tripla { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; align-items: end; }
 .campos-tripla .campo-rotulo { font-size: 13px; }
 
 /* Botões menores dentro de listas */
