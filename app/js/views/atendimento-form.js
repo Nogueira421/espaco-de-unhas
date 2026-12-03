@@ -1,11 +1,12 @@
 // Formulário de horário: cliente, [Mão] [Pé], data, hora, valor e duração.
 import { h, cabecalho, campo, confirmar, toast, umaVezPorVez } from "../ui.js";
-import { listarClientes, obterCliente, obterAtendimento, salvarAtendimento, atendimentosEntre, obterConfig, atendimentosDaCliente } from "../db.js";
+import { listarClientes, obterCliente, obterAtendimento, salvarAtendimento, atendimentosEntre, obterConfig, atendimentosDaCliente, bloqueiosEntre } from "../db.js";
 import { contarFaltas } from "../logic/clientes.js";
 import { formatBRL, parseBRL, hojeISO, formatHora, diaDe } from "../logic/format.js";
 import { precoPara, validarAtendimento } from "../logic/precos.js";
 import { filtrarClientes } from "../logic/clientes.js";
 import { conflitos } from "../logic/agenda.js";
+import { bloqueiosQueChocam } from "../logic/vagas.js";
 import { abrirFormCliente } from "./cliente-form.js";
 import { irPara } from "../nav.js";
 
@@ -150,6 +151,13 @@ export async function renderFormAtendimento(el, { id, clienteId, dia }) {
     if (choques.length) {
       const outros = await Promise.all(choques.map(async (c) => `${(await obterCliente(c.clienteId))?.nome || "outra cliente"} às ${formatHora(c.inicio)}`));
       const seguir = await confirmar(`Já tem ${outros.join(" e ")} nesse horário.`, { sim: "Salvar mesmo assim", nao: "Mudar horário" });
+      if (!seguir) return;
+    }
+    const bloqueado = bloqueiosQueChocam(candidato, await bloqueiosEntre(data.value, data.value));
+    if (bloqueado.length) {
+      const b = bloqueado[0];
+      const quando = b.inicio.endsWith("T00:00") && b.fim.endsWith("T23:59") ? "o dia todo" : `das ${formatHora(b.inicio)} às ${formatHora(b.fim)}`;
+      const seguir = await confirmar(`Esse horário está bloqueado: ${b.motivo.toLowerCase()} ${quando}.`, { sim: "Marcar mesmo assim", nao: "Mudar horário" });
       if (!seguir) return;
     }
     const salvo = await salvarAtendimento(candidato);

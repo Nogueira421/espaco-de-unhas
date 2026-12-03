@@ -1,6 +1,8 @@
 // Agenda: dia (padrão) e semana.
 import { h, vazio } from "../ui.js";
-import { listarClientes, atendimentosEntre, obterConfig, listarItens } from "../db.js";
+import { listarClientes, atendimentosEntre, obterConfig, listarItens, bloqueiosEntre } from "../db.js";
+import { itemBloqueio, abrirBloqueio, abrirVagas } from "./bloqueios-vagas.js";
+import { porInicio } from "../logic/agenda.js";
 import { renderEspera } from "./espera.js";
 import { ehAniversarioHoje } from "../logic/aniversario.js";
 import { preencherModelo } from "../logic/whatsapp.js";
@@ -36,6 +38,7 @@ export async function renderAgenda(el, partes, query) {
     mostrarLembretes ? atendimentosEntre(amanha, amanha) : [],
     listarItens("espera"),
   ]);
+  const bloqueios = modo === "semana" ? await bloqueiosEntre(semana[0], semana[6]) : await bloqueiosEntre(dia, dia);
   const porId = new Map(clientes.map((c) => [c.id, c]));
 
   const passo = modo === "semana" ? 7 : 1;
@@ -82,7 +85,8 @@ export async function renderAgenda(el, partes, query) {
   if (modo === "semana") {
     el.append(h("ul", { class: "semana" }, semana.map((d) => {
       const doDia = atendimentosDoDia(lista, d).filter((a) => a.status !== "cancelado");
-      const horas = doDia.map((a) => `${formatHora(a.inicio)} ${(porId.get(a.clienteId)?.nome || "").split(" ")[0]}`).join(" · ");
+      const folga = bloqueios.find((b) => b.inicio <= `${d}T00:00` && b.fim >= `${d}T23:59`);
+      const horas = folga && !doDia.length ? folga.motivo : doDia.map((a) => `${formatHora(a.inicio)} ${(porId.get(a.clienteId)?.nome || "").split(" ")[0]}`).join(" · ");
       return h("li", {}, h("button", {
         type: "button", class: "semana-dia", "aria-current": d === hoje ? "date" : false,
         onclick: () => irPara(`#/agenda/${d}`),
@@ -94,11 +98,12 @@ export async function renderAgenda(el, partes, query) {
     })));
   } else {
     const doDia = atendimentosDoDia(lista, dia);
+    const linhas = [...doDia.map((a) => ({ inicio: a.inicio, el: () => itemHorario(a, porId.get(a.clienteId), () => abrirDetalheAtendimento(a.id, atualizarTela)) })),
+      ...bloqueios.map((b) => ({ inicio: b.inicio < `${dia}T00:00` ? `${dia}T00:00` : b.inicio, el: () => itemBloqueio(b) }))].sort(porInicio);
+    if (linhas.length) el.append(h("ul", { class: "horarios" }, linhas.map((l) => l.el())));
     if (!doDia.length) {
-      el.append(vazio(dia < hoje ? "Nenhum horário neste dia." : "Nenhum horário marcado. Toque em Novo horário para marcar."));
+      if (!bloqueios.length) el.append(vazio(dia < hoje ? "Nenhum horário neste dia." : "Nenhum horário marcado. Toque em Novo horário para marcar."));
     } else {
-      el.append(h("ul", { class: "horarios" }, doDia.map((a) =>
-        itemHorario(a, porId.get(a.clienteId), () => abrirDetalheAtendimento(a.id, atualizarTela)))));
       const { previstoCentavos, recebidoCentavos } = totaisDoDia(lista, dia);
       el.append(h("div", { class: "totais" },
         h("div", { class: "total" }, h("span", { class: "total-rotulo" }, "Previsto"), h("span", { class: "total-valor" }, formatBRL(previstoCentavos))),
@@ -108,8 +113,10 @@ export async function renderAgenda(el, partes, query) {
   }
 
   const naEspera = espera.filter((e) => clientes.some((c) => c.id === e.clienteId)).length;
-  el.append(h("p", { class: "links-agenda" },
-    h("a", { href: "#/agenda/espera" }, naEspera ? `Lista de espera (${naEspera})` : "Lista de espera")));
+  el.append(h("div", { class: "links-agenda" },
+    h("button", { type: "button", class: "link-botao", onclick: abrirVagas }, "Vagas da semana"),
+    h("a", { href: "#/agenda/espera" }, naEspera ? `Lista de espera (${naEspera})` : "Lista de espera"),
+    h("button", { type: "button", class: "link-botao", onclick: () => abrirBloqueio(dia) }, "Bloquear horário")));
 
   el.append(h("a", { href: `#/agenda/novo?dia=${dia}`, class: "botao botao-primario acao-fixa" }, "+ Novo horário"));
 }

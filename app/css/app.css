@@ -424,5 +424,9 @@ a.inicial { text-decoration: none; }
 
 .segmentado-quatro button { font-size: 13.5px; padding: 0 2px; }
 
-.links-agenda { text-align: center; margin: 18px 0 90px; }
-.links-agenda a { color: var(--cereja); font-weight: 600; }
+.links-agenda { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin: 18px 0 90px; }
+.links-agenda a, .link-botao { color: var(--cereja); font-weight: 600; font-size: 15px; text-decoration: underline; background: none; border: 0; padding: 6px 0; cursor: pointer; font-family: inherit; }
+
+/* Bloqueios */
+.horario.bloqueio { background: transparent; box-shadow: none; border: 1.5px dashed var(--linha); }
+.unha-bloqueio { background: var(--linha); color: var(--tinta-suave); box-shadow: none; font-size: 14px; }
