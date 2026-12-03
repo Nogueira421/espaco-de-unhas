@@ -1,6 +1,7 @@
 // Formulário de horário: cliente, [Mão] [Pé], data, hora, valor e duração.
 import { h, cabecalho, campo, confirmar, toast, umaVezPorVez } from "../ui.js";
-import { listarClientes, obterCliente, obterAtendimento, salvarAtendimento, atendimentosEntre, obterConfig } from "../db.js";
+import { listarClientes, obterCliente, obterAtendimento, salvarAtendimento, atendimentosEntre, obterConfig, atendimentosDaCliente } from "../db.js";
+import { contarFaltas } from "../logic/clientes.js";
 import { formatBRL, parseBRL, hojeISO, formatHora, diaDe } from "../logic/format.js";
 import { precoPara, validarAtendimento } from "../logic/precos.js";
 import { filtrarClientes } from "../logic/clientes.js";
@@ -44,6 +45,12 @@ export async function renderFormAtendimento(el, { id, clienteId, dia }) {
   const areaCliente = h("div", { class: "campo" });
   const desenharCliente = () => {
     if (cliente) {
+      const aviso = h("p", { class: "aviso-faltas", role: "status" });
+      const doMomento = cliente;
+      atendimentosDaCliente(cliente.id).then((lista) => {
+        const n = contarFaltas(lista);
+        if (n >= 2 && cliente === doMomento) aviso.textContent = `Atenção: já faltou ${n} vezes.`;
+      }).catch(() => {});
       areaCliente.replaceChildren(
         h("span", { class: "campo-rotulo" }, "Cliente"),
         h("div", { class: "lista" }, h("div", { class: "lista-item" },
@@ -51,6 +58,7 @@ export async function renderFormAtendimento(el, { id, clienteId, dia }) {
           h("span", { class: "lista-item-texto" }, h("span", { class: "lista-item-titulo" }, cliente.nome)),
           h("button", { type: "button", class: "nav-data-hoje", onclick: () => { cliente = null; estado.clienteId = ""; desenharCliente(); } }, "Trocar"),
         )),
+        aviso,
       );
       return;
     }

@@ -1,17 +1,18 @@
 // Ficha da cliente: dados, observações, números e histórico.
 import { h, cabecalho, confirmar, toast, vazio } from "../ui.js";
-import { obterCliente, atendimentosDaCliente, contarAtendimentosDaCliente, excluirCliente } from "../db.js";
+import { obterCliente, atendimentosDaCliente, contarAtendimentosDaCliente, excluirCliente, obterConfig, salvarCliente } from "../db.js";
 import { formatBRL, formatData } from "../logic/format.js";
-import { resumoCliente } from "../logic/clientes.js";
+import { resumoCliente, contarFaltas } from "../logic/clientes.js";
+import { progressoFidelidade } from "../logic/fidelidade.js";
 import { preencherModelo } from "../logic/whatsapp.js";
-import { botaoWhatsApp } from "../whats-ui.js";
+import { botaoWhatsApp, abrirWhatsApp } from "../whats-ui.js";
 import { abrirFormCliente } from "./cliente-form.js";
 import { itemHorario } from "./item-horario.js";
 import { abrirDetalheAtendimento } from "./atendimento-detalhe.js";
 import { irPara, atualizarTela } from "../nav.js";
 
 export async function renderFicha(el, id) {
-  const [cliente, atendimentos] = await Promise.all([obterCliente(id), atendimentosDaCliente(id)]);
+  const [cliente, atendimentos, config] = await Promise.all([obterCliente(id), atendimentosDaCliente(id), obterConfig()]);
   if (!cliente) {
     el.append(cabecalho("Cliente", { voltar: "#/clientes" }), vazio("Essa cliente não existe mais.",
       h("a", { href: "#/clientes", class: "botao botao-secundario" }, "Ver clientes")));
@@ -32,6 +33,8 @@ export async function renderFicha(el, id) {
   };
 
   const historico = [...atendimentos].reverse();
+  const faltas = contarFaltas(atendimentos);
+  const fidelidade = progressoFidelidade(atendimentos, cliente, config.fidelidade);
 
   el.append(...[
     cabecalho("", { voltar: "#/clientes", direita: h("button", { type: "button", class: "cabecalho-acao", "aria-label": "Editar cliente", onclick: editar }, "✎") }),
@@ -48,6 +51,9 @@ export async function renderFicha(el, id) {
       h("div", { class: "total" }, h("span", { class: "total-rotulo" }, "Já pagou"), h("span", { class: "total-valor" }, formatBRL(totalCentavos))),
       h("div", { class: "total" }, h("span", { class: "total-rotulo" }, "Última visita"), h("span", { class: "total-valor" }, ultimaVisita ? formatData(ultimaVisita).slice(0, 5) : "—")),
     ),
+    faltas >= 2 ? h("div", { class: "faixa faixa-alerta", role: "status" },
+      h("p", {}, `Já faltou ${faltas} vezes. Se quiser, peça um sinal antes de marcar.`)) : null,
+    fidelidade ? blocoFidelidade(cliente, fidelidade, config) : null,
     cliente.observacoes ? h("section", { class: "bloco" },
       h("h2", { class: "bloco-titulo" }, "Observações"),
       h("p", { class: "observacoes" }, cliente.observacoes)) : null,
@@ -61,4 +67,25 @@ export async function renderFicha(el, id) {
     ),
     h("button", { type: "button", class: "botao botao-perigo botao-cheio", style: "margin-top:28px", onclick: excluir }, "Excluir cliente"),
   ].filter(Boolean));
+}
+
+function blocoFidelidade(cliente, f, config) {
+  const pontos = Array.from({ length: f.meta }, (_, i) => h("span", { class: `fidelidade-ponto${i < Math.min(f.atual, f.meta) ? " cheio" : ""}` }));
+  const usarPremio = async () => {
+    if (!(await confirmar(`Marcar que ${cliente.nome.split(" ")[0]} já usou o prêmio (${config.fidelidade.premio})? A contagem recomeça.`, { sim: "Prêmio usado" }))) return;
+    await salvarCliente({ ...cliente, fidelidadeResgates: (cliente.fidelidadeResgates || 0) + 1 });
+    toast("Contagem recomeçada");
+    atualizarTela();
+  };
+  return h("section", { class: "bloco" },
+    h("h2", { class: "bloco-titulo" }, "Cartão fidelidade"),
+    h("div", { class: "fidelidade-pontos", role: "img", "aria-label": `${Math.min(f.atual, f.meta)} de ${f.meta}` }, pontos),
+    h("p", { class: "texto-suave", style: "margin:8px 0 0" }, f.ganhou
+      ? `Completou ${f.meta}! Ganhou: ${config.fidelidade.premio}.`
+      : `${f.atual} de ${f.meta}. Faltam ${f.meta - f.atual} para ganhar ${config.fidelidade.premio}.`),
+    f.ganhou ? h("div", { class: "botoes-linha", style: "margin-top:12px" },
+      h("button", { type: "button", class: "botao botao-whats", onclick: () => abrirWhatsApp(cliente.telefone,
+        preencherModelo(config.mensagens.fidelidade, { nome: cliente.nome, meta: f.meta, premio: config.fidelidade.premio })) }, "Avisar"),
+      h("button", { type: "button", class: "botao botao-secundario", onclick: usarPremio }, "Prêmio usado")) : null,
+  );
 }

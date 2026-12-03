@@ -4,7 +4,7 @@ import { obterAtendimento, salvarAtendimento, excluirAtendimento, obterCliente, 
 import { formatBRL, formatData, formatHora, hojeISO, diaDaSemana } from "../logic/format.js";
 import { descreverServico } from "../logic/precos.js";
 import { preencherModelo, variaveisDoAtendimento, modeloParaAtendimento } from "../logic/whatsapp.js";
-import { abrirWhatsApp } from "../whats-ui.js";
+import { abrirWhatsApp, cobrarNoWhatsApp } from "../whats-ui.js";
 import { marcarLembreteEnviado } from "../logic/lembretes.js";
 import { irPara } from "../nav.js";
 
@@ -67,6 +67,10 @@ export async function abrirDetalheAtendimento(id, aoMudar = () => {}) {
               }
             },
           }, "Mandar WhatsApp"),
+          a.status === "feito" && !a.pago ? h("button", {
+            type: "button", class: "botao botao-secundario botao-cheio",
+            onclick: () => cobrarNoWhatsApp(a, cliente, config),
+          }, "Cobrar no WhatsApp (Pix)") : "",
           h("div", { class: "botoes-linha" },
             h("button", { type: "button", class: "botao botao-secundario", onclick: () => { fechar(); irPara(`#/agenda/editar/${a.id}`); } }, "Editar"),
             h("button", {

@@ -1,10 +1,10 @@
 // Caixa: quanto entrou hoje, no mês ou no ano, por forma de pagamento,
 // as clientes que mais vieram e o que falta receber.
 import { h, cabecalho } from "../ui.js";
-import { listarAtendimentos, listarClientes } from "../db.js";
+import { listarAtendimentos, listarClientes, obterConfig } from "../db.js";
+import { cobrarNoWhatsApp } from "../whats-ui.js";
 import { formatBRL, formatData, hojeISO, nomeMes } from "../logic/format.js";
 import { resumoCaixa, pendentes, intervaloDoMes, rankingClientes } from "../logic/caixa.js";
-import { descreverServico } from "../logic/precos.js";
 import { abrirDetalheAtendimento } from "./atendimento-detalhe.js";
 import { irPara, atualizarTela } from "../nav.js";
 
@@ -22,7 +22,7 @@ export async function renderCaixa(el, _partes, query) {
     : modo === "ano" ? [`${anoSel}-01-01`, `${anoSel}-12-31`]
     : [hoje, hoje];
 
-  const [lista, clientes] = await Promise.all([listarAtendimentos(), listarClientes()]);
+  const [lista, clientes, config] = await Promise.all([listarAtendimentos(), listarClientes(), obterConfig()]);
   const porId = new Map(clientes.map((c) => [c.id, c]));
   const resumo = resumoCaixa(lista, inicio, fim);
   const aReceber = pendentes(lista);
@@ -67,13 +67,11 @@ export async function renderCaixa(el, _partes, query) {
         ? `A receber: ${formatBRL(aReceber.reduce((s, a) => s + a.valorCentavos, 0))}`
         : "A receber"),
       aReceber.length
-        ? h("ul", { class: "lista" }, aReceber.map((a) => h("li", {}, h("button", {
-          type: "button", class: "lista-item", onclick: () => abrirDetalheAtendimento(a.id, atualizarTela),
-        },
-          h("span", { class: "lista-item-texto" },
+        ? h("ul", { class: "lista" }, aReceber.map((a) => h("li", {}, h("div", { class: "lista-item" },
+          h("button", { type: "button", class: "lista-item-texto botao-texto", onclick: () => abrirDetalheAtendimento(a.id, atualizarTela) },
             h("span", { class: "lista-item-titulo" }, porId.get(a.clienteId)?.nome || "Cliente excluída"),
-            h("span", { class: "lista-item-sub" }, `${formatData(a.inicio)} · ${descreverServico(a)}`)),
-          h("span", { class: "lista-item-lado" }, formatBRL(a.valorCentavos)),
+            h("span", { class: "lista-item-sub" }, `${formatData(a.inicio)} · ${formatBRL(a.valorCentavos)}`)),
+          h("button", { type: "button", class: "botao botao-whats botao-pequeno", onclick: () => cobrarNoWhatsApp(a, porId.get(a.clienteId), config) }, "Cobrar"),
         ))))
         : h("p", { class: "texto-suave" }, "Nada pendente. Todos os atendimentos feitos já foram pagos."),
     ),

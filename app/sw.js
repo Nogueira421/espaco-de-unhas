@@ -31,6 +31,7 @@ const ARQUIVOS = [
   "./js/logic/clientes.js",
   "./js/logic/lembretes.js",
   "./js/logic/contatos.js",
+  "./js/logic/fidelidade.js",
   "./js/views/agenda.js",
   "./js/views/atendimento-form.js",
   "./js/views/atendimento-detalhe.js",

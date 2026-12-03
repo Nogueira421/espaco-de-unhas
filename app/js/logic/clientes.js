@@ -11,6 +11,10 @@ export function filtrarClientes(lista, termo) {
     || (digitos.length >= 3 && (c.telefone || "").replace(/\D/g, "").includes(digitos)));
 }
 
+export function contarFaltas(atendimentos) {
+  return atendimentos.filter((a) => a.status === "faltou").length;
+}
+
 export function resumoCliente(atendimentos) {
   let totalCentavos = 0;
   let ultimaVisita = null;

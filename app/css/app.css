@@ -409,3 +409,15 @@ a.inicial { text-decoration: none; }
 .extra-remover { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--linha); background: none; color: var(--tinta-suave); font-size: 22px; line-height: 1; cursor: pointer; }
 .campos-tripla { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
 .campos-tripla .campo-rotulo { font-size: 13px; }
+
+/* Botões menores dentro de listas */
+.botao-pequeno { min-height: 40px; padding: 0 14px; font-size: 15px; flex: none; }
+.botao-texto { background: none; border: 0; padding: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+
+/* Faltas e fidelidade */
+.faixa-alerta { border-color: var(--ambar); }
+.aviso-faltas { margin: 6px 0 0; font-size: 14px; font-weight: 600; color: var(--ambar-texto); }
+.aviso-faltas:empty { display: none; }
+.fidelidade-pontos { display: flex; flex-wrap: wrap; gap: 8px; }
+.fidelidade-ponto { width: 22px; height: 26px; border-radius: 11px 11px 6px 6px; border: 2px solid var(--cereja); }
+.fidelidade-ponto.cheio { background: var(--cereja); }

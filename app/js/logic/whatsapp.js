@@ -1,5 +1,5 @@
 // Links do WhatsApp com mensagem pronta. Nada é enviado automaticamente.
-import { formatData, formatHora, diaDe, somarDias } from "./format.js";
+import { formatData, formatHora, diaDe, somarDias, formatBRL } from "./format.js";
 import { descreverServico } from "./precos.js";
 
 export function normalizarTelefone(texto) {
@@ -12,7 +12,7 @@ export function normalizarTelefone(texto) {
 
 export function preencherModelo(modelo, vars = {}) {
   const valores = { ...vars, nome: (vars.nome || "").trim().split(/\s+/)[0] || "" };
-  return modelo.replace(/\{(nome|data|hora|servico)\}/g, (_, chave) => valores[chave] ?? "");
+  return modelo.replace(/\{(nome|data|hora|servico|valor|pix|meta|premio)\}/g, (_, chave) => valores[chave] ?? "");
 }
 
 export function linkWhatsApp(telefone, texto) {
@@ -27,6 +27,7 @@ export function variaveisDoAtendimento(atendimento, cliente) {
     data: formatData(atendimento.inicio),
     hora: formatHora(atendimento.inicio),
     servico: descreverServico(atendimento),
+    valor: formatBRL(atendimento.valorCentavos),
   };
 }
 

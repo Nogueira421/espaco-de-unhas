@@ -34,9 +34,9 @@ test("monta o link do WhatsApp", () => {
 });
 
 test("variáveis a partir do atendimento", () => {
-  const a = { inicio: "2026-12-04T14:30", mao: true, pe: true };
+  const a = { inicio: "2026-12-04T14:30", mao: true, pe: true, valorCentavos: 6500 };
   assert.deepEqual(variaveisDoAtendimento(a, { nome: "Carla Lima" }), {
-    nome: "Carla Lima", data: "04/12/2026", hora: "14:30", servico: "mão e pé",
+    nome: "Carla Lima", data: "04/12/2026", hora: "14:30", servico: "mão e pé", valor: "R$ 65,00",
   });
 });
 
