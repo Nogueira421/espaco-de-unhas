@@ -8,6 +8,7 @@ import { renderAgenda } from "./views/agenda.js";
 import { renderCaixa } from "./views/caixa.js";
 import { iniciarPWA } from "./pwa.js";
 import { aplicarTema } from "./tema.js";
+import { iniciarNuvem } from "./nuvem.js";
 
 const rotas = new Map();
 
@@ -62,3 +63,4 @@ window.addEventListener("hashchange", renderizar);
 window.addEventListener("atualizar-tela", renderizar);
 renderizar();
 iniciarPWA();
+iniciarNuvem().catch((e) => console.error(e));

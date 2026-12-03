@@ -5,6 +5,7 @@ import { obterConfig, salvarConfig } from "../db.js";
 import { formatBRL, parseBRL } from "../logic/format.js";
 import { atualizarTela } from "../nav.js";
 import { blocoBackup } from "../backup-ui.js";
+import { blocoNuvem } from "../nuvem-ui.js";
 import { aplicarTema } from "../tema.js";
 
 const ITENS = [
@@ -17,17 +18,26 @@ const centavosParaTexto = (c) => formatBRL(c).replace("R$ ", "");
 
 export async function renderAjustes(el, _partes, query) {
   const config = await obterConfig();
+  // Celular novo: os preços chegaram da nuvem depois de entrar na conta.
+  if (query.primeira && config.precosConfirmados) {
+    location.replace("#/agenda");
+    return;
+  }
   el.append(cabecalho("Ajustes"));
 
-  if (!config.precosConfirmados || query.primeira) {
+  const primeiraVez = !config.precosConfirmados || Boolean(query.primeira);
+  if (primeiraVez) {
     el.append(h("div", { class: "faixa" },
       h("p", {}, "Confira seus preços antes de começar. Os valores abaixo são só um exemplo.")));
+    const nuvem = blocoNuvem({ primeiraVez: true });
+    if (nuvem) el.append(nuvem);
   }
 
-  el.append(
+  el.append(...[
     blocoPrecos(config), blocoExtras(config), blocoPixEMeta(config), blocoHorario(config),
-    blocoSumidas(config), blocoFidelidade(config), blocoMensagens(config), blocoAparencia(config), blocoBackup(config),
-  );
+    blocoSumidas(config), blocoFidelidade(config), blocoMensagens(config), blocoAparencia(config),
+    primeiraVez ? null : blocoNuvem(), blocoBackup(config),
+  ].filter(Boolean));
 }
 
 function blocoPrecos(config) {

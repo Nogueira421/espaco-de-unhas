@@ -5,6 +5,7 @@ import { montarBackup, lerBackup, nomeArquivoBackup, precisaLembrarBackup } from
 import { formatData, hojeISO } from "./logic/format.js";
 import { atualizarTela } from "./nav.js";
 import { compartilharOuBaixar } from "./compartilhar.js";
+import { situacao } from "./nuvem.js";
 
 export async function exportarBackup() {
   const dados = await exportarTudo();
@@ -72,7 +73,7 @@ export function blocoBackup(config) {
   return h("section", { class: "bloco", id: "bloco-backup" },
     h("h2", { class: "bloco-titulo" }, "Backup"),
     h("p", { class: "texto-suave" },
-      "Seus dados ficam só neste celular. Faça backup toda semana e guarde o arquivo no iCloud, no Google Drive ou mande para você mesma no WhatsApp."),
+      situacao.email ? "Seus dados estão neste celular e na nuvem. Um backup de vez em quando ainda é bom: guarde o arquivo no iCloud, no Google Drive ou mande para você mesma no WhatsApp." : "Seus dados ficam só neste celular. Faça backup toda semana e guarde o arquivo no iCloud, no Google Drive ou mande para você mesma no WhatsApp."),
     h("p", {}, config.ultimoBackupEm ? `Último backup: ${formatData(config.ultimoBackupEm.slice(0, 10))}` : "Último backup: nunca"),
     h("div", { style: "display:grid;gap:10px" },
       h("button", { type: "button", class: "botao botao-primario botao-cheio", onclick: () => comAviso(exportarBackup) }, "Fazer backup agora"),

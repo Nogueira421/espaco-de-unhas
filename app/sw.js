@@ -1,6 +1,6 @@
 // Service worker: guarda os arquivos do app para funcionar sem internet.
 // Ao publicar uma versão nova, aumente VERSAO e confira a lista ARQUIVOS.
-const VERSAO = 3;
+const VERSAO = 4;
 const CACHE = `minhas-unhas-v${VERSAO}`;
 const ARQUIVOS = [
   "./",
@@ -21,6 +21,12 @@ const ARQUIVOS = [
   "./js/backup-ui.js",
   "./js/compartilhar.js",
   "./js/calendario-ui.js",
+  "./js/sync.js",
+  "./js/nuvem.js",
+  "./js/nuvem-ui.js",
+  "./js/nuvem-config.js",
+  "./vendor/supabase.js",
+  "./vendor/supabase-LICENSE.txt",
   "./js/logic/format.js",
   "./js/logic/defaults.js",
   "./js/logic/precos.js",
