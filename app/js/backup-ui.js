@@ -4,6 +4,7 @@ import { exportarTudo, substituirTudo, salvarConfig } from "./db.js";
 import { montarBackup, lerBackup, nomeArquivoBackup, precisaLembrarBackup } from "./logic/backup.js";
 import { formatData, hojeISO } from "./logic/format.js";
 import { atualizarTela } from "./nav.js";
+import { compartilharOuBaixar } from "./compartilhar.js";
 
 export async function exportarBackup() {
   const dados = await exportarTudo();
@@ -12,24 +13,20 @@ export async function exportarBackup() {
   const nome = nomeArquivoBackup(hojeISO());
   const arquivo = new File([conteudo], nome, { type: "application/json" });
 
-  if (navigator.canShare?.({ files: [arquivo] })) {
-    try {
-      await navigator.share({ files: [arquivo], title: "Backup Minhas Unhas" });
-    } catch (e) {
-      if (e?.name === "AbortError") return false; // ela fechou o menu sem salvar
-      throw e;
-    }
-  } else {
-    const url = URL.createObjectURL(arquivo);
-    const a = h("a", { href: url, download: nome });
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
-  }
+  const resultado = await compartilharOuBaixar(arquivo, { baixar: baixarArquivo });
+  if (resultado === "cancelado") return false;
   await salvarConfig({ ultimoBackupEm: agora });
   toast("Backup salvo");
   return true;
+}
+
+function baixarArquivo(arquivo) {
+  const url = URL.createObjectURL(arquivo);
+  const a = h("a", { href: url, download: arquivo.name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
 export async function importarBackup(arquivo) {
