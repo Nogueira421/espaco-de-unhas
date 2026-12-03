@@ -39,7 +39,7 @@ test("outro JSON qualquer é recusado", () => {
 });
 
 test("listas com itens quebrados são recusadas", () => {
-  const b = montarBackup(dados, "2026-12-03T12:00:00.000Z");
+  const b = structuredClone(montarBackup(dados, "2026-12-03T12:00:00.000Z"));
   b.atendimentos.push({ id: "x" });
   assert.deepEqual(lerBackup(JSON.stringify(b)), { ok: false, erro: ERRO });
 });
