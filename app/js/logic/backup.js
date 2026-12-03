@@ -41,9 +41,13 @@ export function lerBackup(conteudo) {
     || !obj.clientes.every(clienteValida) || !obj.atendimentos.every(atendimentoValido)) {
     return { ok: false, erro: ERRO_INVALIDO };
   }
+  const config = completarConfig(obj.config);
+  if (typeof obj.exportadoEm === "string" && (!config.ultimoBackupEm || obj.exportadoEm > config.ultimoBackupEm)) {
+    config.ultimoBackupEm = obj.exportadoEm;
+  }
   return {
     ok: true,
-    dados: { clientes: obj.clientes, atendimentos: obj.atendimentos, config: completarConfig(obj.config) },
+    dados: { clientes: obj.clientes, atendimentos: obj.atendimentos, config },
     resumo: { clientes: obj.clientes.length, atendimentos: obj.atendimentos.length, exportadoEm: obj.exportadoEm ?? null },
   };
 }

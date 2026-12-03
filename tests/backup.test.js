@@ -19,7 +19,7 @@ test("ida e volta preserva os dados", () => {
   assert.equal(b.versao, 1);
   const r = lerBackup(JSON.stringify(b));
   assert.equal(r.ok, true);
-  assert.deepEqual(r.dados, dados);
+  assert.deepEqual(r.dados, { ...dados, config: { ...dados.config, ultimoBackupEm: "2026-12-03T12:00:00.000Z" } });
   assert.deepEqual(r.resumo, { clientes: 1, atendimentos: 2, exportadoEm: "2026-12-03T12:00:00.000Z" });
 });
 
@@ -54,7 +54,7 @@ test("versão mais nova é recusada com mensagem própria", () => {
 test("config ausente ou incompleta é completada com o padrão", () => {
   const b = montarBackup(dados, "2026-12-03T12:00:00.000Z");
   delete b.config;
-  assert.deepEqual(lerBackup(JSON.stringify(b)).dados.config, completarConfig({}));
+  assert.deepEqual(lerBackup(JSON.stringify(b)).dados.config, { ...completarConfig({}), ultimoBackupEm: "2026-12-03T12:00:00.000Z" });
   b.config = { diasClienteSumida: 45 };
   const c = lerBackup(JSON.stringify(b)).dados.config;
   assert.equal(c.diasClienteSumida, 45);
@@ -66,4 +66,9 @@ test("lembrete de backup depois de 7 dias", () => {
   assert.equal(precisaLembrarBackup(null, agora), true);
   assert.equal(precisaLembrarBackup("2026-12-04T12:00:00.000Z", agora), false);
   assert.equal(precisaLembrarBackup("2026-12-02T12:00:00.000Z", agora), true);
+});
+
+test("restaurar conta o próprio backup como o último backup feito", () => {
+  const b = montarBackup({ ...dados, config: { ...dados.config, ultimoBackupEm: null } }, "2026-12-03T12:00:00.000Z");
+  assert.equal(lerBackup(JSON.stringify(b)).dados.config.ultimoBackupEm, "2026-12-03T12:00:00.000Z");
 });

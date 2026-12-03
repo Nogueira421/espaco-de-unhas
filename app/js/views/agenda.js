@@ -1,6 +1,7 @@
 // Agenda: dia (padrão) e semana.
 import { h, vazio } from "../ui.js";
-import { listarClientes, atendimentosEntre } from "../db.js";
+import { listarClientes, atendimentosEntre, obterConfig } from "../db.js";
+import { faixaBackup } from "../backup-ui.js";
 import { formatBRL, formatData, formatHora, hojeISO, somarDias, diaDaSemana } from "../logic/format.js";
 import { atendimentosDoDia, semanaDe, totaisDoDia } from "../logic/agenda.js";
 import { renderFormAtendimento } from "./atendimento-form.js";
@@ -18,9 +19,10 @@ export async function renderAgenda(el, partes, query) {
   const modo = query.ver === "semana" ? "semana" : "dia";
   const hoje = hojeISO();
   const semana = semanaDe(dia);
-  const [clientes, lista] = await Promise.all([
+  const [clientes, lista, config] = await Promise.all([
     listarClientes(),
     modo === "semana" ? atendimentosEntre(semana[0], semana[6]) : atendimentosEntre(dia, dia),
+    obterConfig(),
   ]);
   const porId = new Map(clientes.map((c) => [c.id, c]));
 
@@ -47,8 +49,8 @@ export async function renderAgenda(el, partes, query) {
     ),
   );
 
-  const faixa = h("div", { id: "faixa-backup" });
-  el.append(faixa);
+  const aviso = faixaBackup(config);
+  if (aviso) el.append(aviso);
 
   if (modo === "semana") {
     el.append(h("ul", { class: "semana" }, semana.map((d) => {

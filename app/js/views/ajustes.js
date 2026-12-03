@@ -3,6 +3,7 @@ import { h, cabecalho, campo, toast } from "../ui.js";
 import { obterConfig, salvarConfig } from "../db.js";
 import { formatBRL, parseBRL } from "../logic/format.js";
 import { atualizarTela } from "../nav.js";
+import { blocoBackup } from "../backup-ui.js";
 
 const ITENS = [
   ["soMao", "Só mão"],
@@ -21,16 +22,7 @@ export async function renderAjustes(el, _partes, query) {
       h("p", {}, "Confira seus preços antes de começar. Os valores abaixo são só um exemplo.")));
   }
 
-  el.append(blocoPrecos(config), blocoSumidas(config), blocoMensagens(config));
-
-  const backup = h("div", { id: "bloco-backup" });
-  el.append(backup);
-  try {
-    const { blocoBackup } = await import("../backup-ui.js");
-    backup.replaceWith(blocoBackup(config));
-  } catch {
-    // Backup ainda não disponível nesta versão.
-  }
+  el.append(blocoPrecos(config), blocoSumidas(config), blocoMensagens(config), blocoBackup(config));
 }
 
 function blocoPrecos(config) {
