@@ -14,7 +14,10 @@ export const CONFIG_PADRAO = Object.freeze({
   }),
   precosConfirmados: false,
   ultimoBackupEm: null,
+  tema: "auto",
 });
+
+export const TEMAS = ["auto", "claro", "escuro"];
 
 export const DIAS_LEMBRETE_BACKUP = 7;
 
@@ -29,5 +32,6 @@ export function completarConfig(salva) {
     tabelaPrecos: { soMao: tabela("soMao"), soPe: tabela("soPe"), maoEPe: tabela("maoEPe") },
     precosConfirmados: typeof s.precosConfirmados === "boolean" ? s.precosConfirmados : p.precosConfirmados,
     ultimoBackupEm: s.ultimoBackupEm ?? null,
+    tema: TEMAS.includes(s.tema) ? s.tema : p.tema,
   };
 }

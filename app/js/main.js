@@ -7,6 +7,7 @@ import { renderClientes } from "./views/clientes.js";
 import { renderAgenda } from "./views/agenda.js";
 import { renderCaixa } from "./views/caixa.js";
 import { iniciarPWA } from "./pwa.js";
+import { aplicarTema } from "./tema.js";
 
 const rotas = new Map();
 
@@ -20,6 +21,7 @@ async function renderizar() {
   let { partes, query } = lerHash();
 
   const config = await obterConfig();
+  aplicarTema(config.tema);
   if (!config.precosConfirmados && partes[0] !== "ajustes") {
     location.replace("#/ajustes?primeira=1");
     return;

@@ -16,6 +16,7 @@ const ARQUIVOS = [
   "./js/nav.js",
   "./js/db.js",
   "./js/pwa.js",
+  "./js/tema.js",
   "./js/whats-ui.js",
   "./js/backup-ui.js",
   "./js/logic/format.js",

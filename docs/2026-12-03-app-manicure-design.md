@@ -130,6 +130,7 @@ Apagar cliente que tem atendimentos: pedir confirmação; os atendimentos dela t
 - Dias para considerar cliente sumida.
 - Modelos de mensagem do WhatsApp.
 - Exportar / importar backup e data do último backup.
+- **Aparência** (pedido da usuária): Automático (segue o celular), Claro ou Escuro. Padrão: Automático.
 
 ## 6.8.1 Tabela de preços: Mão, Pé e Mão + Pé (pedido da usuária)
 - Em **Ajustes → Meus preços**, ela define três valores fixos: **Só mão**, **Só pé**, **Mão + pé**. O preço de "Mão + pé" é próprio e não precisa ser a soma dos outros dois.

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CONFIG_PADRAO } from "../app/js/logic/defaults.js";
+import { CONFIG_PADRAO, completarConfig } from "../app/js/logic/defaults.js";
 import { precoPara, descreverServico, validarAtendimento } from "../app/js/logic/precos.js";
 
 const t = CONFIG_PADRAO.tabelaPrecos;
@@ -43,4 +43,12 @@ test("config padrão tem os valores do design", () => {
   assert.equal(CONFIG_PADRAO.precosConfirmados, false);
   assert.equal(CONFIG_PADRAO.ultimoBackupEm, null);
   assert.equal(CONFIG_PADRAO.mensagens.sumida, "Oi {nome}! Faz um tempinho que não te vejo. Bora marcar suas unhas? 💅");
+});
+
+test("tema: automático por padrão e só aceita valores conhecidos", () => {
+  assert.equal(CONFIG_PADRAO.tema, "auto");
+  assert.equal(completarConfig({}).tema, "auto");
+  assert.equal(completarConfig({ tema: "escuro" }).tema, "escuro");
+  assert.equal(completarConfig({ tema: "claro" }).tema, "claro");
+  assert.equal(completarConfig({ tema: "roxo" }).tema, "auto");
 });

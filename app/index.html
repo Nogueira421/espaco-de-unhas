@@ -13,6 +13,10 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" href="icons/favicon-32.png">
   <link rel="stylesheet" href="css/app.css">
+  <script>
+    // Aplica o tema salvo antes de desenhar a tela, para não piscar.
+    try { var t = localStorage.getItem("minhas-unhas:tema"); if (t === "claro" || t === "escuro") document.documentElement.dataset.tema = t; } catch (e) {}
+  </script>
 </head>
 <body>
   <main id="tela" class="tela"></main>

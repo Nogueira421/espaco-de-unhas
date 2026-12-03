@@ -14,6 +14,12 @@
   --menta: #2F8F6B;
   --ambar: #B86B00;
   --cinza: #9A929C;
+  --whats: #1F7A4D;
+  --faixa-fundo: #FBEFF2;
+  --faixa-borda: #F1C9D4;
+  --veu: rgba(42, 23, 48, .42);
+  --menta-texto: #2F8F6B;
+  --ambar-texto: #B86B00;
 
   --raio-pequeno: 10px;
   --raio: 16px;
@@ -25,6 +31,50 @@
   --topo: env(safe-area-inset-top, 0px);
   --base: env(safe-area-inset-bottom, 0px);
   --altura-abas: 64px;
+}
+
+/* Modo escuro: segue o celular (automático) ou a escolha em Ajustes. */
+:root { color-scheme: light; }
+:root[data-tema="escuro"] {
+  color-scheme: dark;
+  --papel: #17111A;
+  --superficie: #241B28;
+  --tinta: #F3EDF5;
+  --tinta-suave: #B5A8BA;
+  --linha: #3A2E40;
+  --cereja: #D92B5E;
+  --cereja-escura: #B3123F;
+  --nude: #4A3A50;
+  --menta: #2F8F6B;
+  --ambar: #B86B00;
+  --cinza: #6E6572;
+  --whats: #1F7A4D;
+  --faixa-fundo: #3A1626;
+  --faixa-borda: #6A2440;
+  --veu: rgba(0, 0, 0, .6);
+  --menta-texto: #5FD3A5;
+  --ambar-texto: #F0A94B;
+  --sombra: 0 0 0 1px var(--linha);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) {
+    color-scheme: dark;
+    --papel: #17111A;
+    --superficie: #241B28;
+    --tinta: #F3EDF5;
+    --tinta-suave: #B5A8BA;
+    --linha: #3A2E40;
+    --cereja: #D92B5E;
+    --cereja-escura: #B3123F;
+    --nude: #4A3A50;
+    --cinza: #6E6572;
+    --faixa-fundo: #3A1626;
+    --faixa-borda: #6A2440;
+    --veu: rgba(0, 0, 0, .6);
+    --menta-texto: #5FD3A5;
+    --ambar-texto: #F0A94B;
+    --sombra: 0 0 0 1px var(--linha);
+  }
 }
 
 * { box-sizing: border-box; }
@@ -103,7 +153,7 @@ a { color: inherit; }
 .botao-primario:active { background: var(--cereja-escura); }
 .botao-secundario { background: var(--superficie); border-color: var(--linha); }
 .botao-perigo { background: var(--superficie); color: var(--cereja); border-color: var(--cereja); }
-.botao-whats { background: #1F7A4D; color: #fff; }
+.botao-whats { background: var(--whats); color: #fff; }
 .botao-cheio { width: 100%; }
 .botao[disabled] { opacity: .45; }
 .botoes-linha { display: flex; gap: 10px; }
@@ -188,8 +238,8 @@ textarea { min-height: 88px; resize: vertical; }
 .horario-nome { display: block; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .horario-detalhe { display: block; font-size: 14px; color: var(--tinta-suave); }
 .horario-valor { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
-.horario-pago { display: block; font-size: 12px; font-weight: 600; color: var(--menta); }
-.horario-pendente { display: block; font-size: 12px; font-weight: 600; color: var(--ambar); }
+.horario-pago { display: block; font-size: 12px; font-weight: 600; color: var(--menta-texto); }
+.horario-pendente { display: block; font-size: 12px; font-weight: 600; color: var(--ambar-texto); }
 
 .status-feito .unha { background: var(--menta); }
 .status-faltou .unha { background: var(--ambar); }
@@ -234,7 +284,7 @@ textarea { min-height: 88px; resize: vertical; }
   min-height: 44px; padding: 0 16px; border-radius: 999px; cursor: pointer;
   border: 1.5px solid var(--linha); background: var(--superficie); font-weight: 600; font-size: 15px;
 }
-.pilulas button[aria-pressed="true"] { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+.pilulas button[aria-pressed="true"] { background: var(--tinta); border-color: var(--tinta); color: var(--papel); }
 
 /* Listas de clientes */
 .lista { list-style: none; padding: 0; margin: 0; background: var(--superficie); border-radius: var(--raio); box-shadow: var(--sombra); overflow: hidden; }
@@ -264,7 +314,7 @@ textarea { min-height: 88px; resize: vertical; }
 /* Faixa de aviso (backup, preços) */
 .faixa {
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  background: #FBEFF2; border: 1.5px solid #F1C9D4; color: var(--tinta);
+  background: var(--faixa-fundo); border: 1.5px solid var(--faixa-borda); color: var(--tinta);
   border-radius: var(--raio); padding: 12px 14px; margin-bottom: 14px; font-size: 15px;
 }
 .faixa p { margin: 0; flex: 1 1 180px; }
@@ -288,7 +338,7 @@ textarea { min-height: 88px; resize: vertical; }
   border-radius: 22px 22px 0 0; background: var(--papel); color: var(--tinta);
   overflow-y: auto;
 }
-.folha::backdrop { background: rgba(42, 23, 48, .42); }
+.folha::backdrop { background: var(--veu); }
 .folha[open] { animation: subir .22s ease-out; }
 @keyframes subir { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
 .folha-alca { width: 40px; height: 5px; border-radius: 3px; background: var(--linha); margin: 4px auto 12px; }
@@ -303,7 +353,7 @@ textarea { min-height: 88px; resize: vertical; }
 }
 .toast {
   pointer-events: auto; display: flex; align-items: center; gap: 12px;
-  background: var(--tinta); color: #fff; border-radius: 999px;
+  background: var(--tinta); color: var(--papel); border-radius: 999px;
   padding: 10px 18px; font-size: 15px; font-weight: 600;
   box-shadow: 0 6px 20px rgba(42,23,48,.25);
 }

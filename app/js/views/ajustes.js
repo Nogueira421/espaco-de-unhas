@@ -4,6 +4,7 @@ import { obterConfig, salvarConfig } from "../db.js";
 import { formatBRL, parseBRL } from "../logic/format.js";
 import { atualizarTela } from "../nav.js";
 import { blocoBackup } from "../backup-ui.js";
+import { aplicarTema } from "../tema.js";
 
 const ITENS = [
   ["soMao", "Só mão"],
@@ -22,7 +23,7 @@ export async function renderAjustes(el, _partes, query) {
       h("p", {}, "Confira seus preços antes de começar. Os valores abaixo são só um exemplo.")));
   }
 
-  el.append(blocoPrecos(config), blocoSumidas(config), blocoMensagens(config), blocoBackup(config));
+  el.append(blocoPrecos(config), blocoSumidas(config), blocoMensagens(config), blocoAparencia(config), blocoBackup(config));
 }
 
 function blocoPrecos(config) {
@@ -102,5 +103,25 @@ function blocoMensagens(config) {
     h("p", { class: "texto-suave" }, "Use {nome}, {data}, {hora} e {servico}. O app troca pelos dados da cliente e do horário."),
     campos.map((c) => campo(c.rotulo, c.input)),
     salvar,
+  );
+}
+
+function blocoAparencia(config) {
+  const opcoes = [["auto", "Automático"], ["claro", "Claro"], ["escuro", "Escuro"]];
+  const grupo = h("div", { class: "pilulas", role: "group", "aria-label": "Tema" });
+  const desenhar = () => grupo.replaceChildren(...opcoes.map(([valor, rotulo]) => h("button", {
+    type: "button", "aria-pressed": String(config.tema === valor),
+    onclick: async () => {
+      config.tema = valor;
+      aplicarTema(valor);
+      desenhar();
+      await salvarConfig({ tema: valor });
+    },
+  }, rotulo)));
+  desenhar();
+  return h("section", { class: "bloco" },
+    h("h2", { class: "bloco-titulo" }, "Aparência"),
+    h("p", { class: "texto-suave" }, "No automático, o app fica escuro quando o celular está no modo escuro."),
+    grupo,
   );
 }
