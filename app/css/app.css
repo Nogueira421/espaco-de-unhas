@@ -400,3 +400,12 @@ a.inicial { text-decoration: none; }
 .lista-importar input[type="checkbox"] { width: 22px; height: 22px; flex: none; accent-color: var(--cereja); }
 .importar-ja { opacity: .55; cursor: default; }
 .link-importar { color: var(--cereja); font-weight: 600; }
+
+/* Extras */
+.pilulas.extras { margin-top: -4px; }
+.extra-linha { border-top: 1px solid var(--linha); padding-top: 12px; margin-bottom: 6px; }
+.extra-topo { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.extra-topo input { flex: 1; }
+.extra-remover { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--linha); background: none; color: var(--tinta-suave); font-size: 22px; line-height: 1; cursor: pointer; }
+.campos-tripla { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.campos-tripla .campo-rotulo { font-size: 13px; }

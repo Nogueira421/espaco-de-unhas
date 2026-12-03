@@ -1,16 +1,26 @@
 // Tabela de preços mão / pé / mão + pé e validação do atendimento.
 
-export function precoPara({ mao, pe }, tabelaPrecos) {
+// Preço e duração: o da tabela (mão / pé / mão + pé) mais os extras escolhidos.
+export function precoPara({ mao, pe, extras = [] }, tabelaPrecos, extrasConfig = []) {
   const item = mao && pe ? tabelaPrecos.maoEPe : mao ? tabelaPrecos.soMao : pe ? tabelaPrecos.soPe : null;
   if (!item) return null;
-  return { valorCentavos: item.precoCentavos, duracaoMin: item.duracaoMin };
+  let valorCentavos = item.precoCentavos;
+  let duracaoMin = item.duracaoMin;
+  for (const { id } of extras) {
+    const extra = extrasConfig.find((e) => e.id === id);
+    if (!extra) continue;
+    valorCentavos += extra.precoCentavos;
+    duracaoMin += extra.duracaoMin;
+  }
+  return { valorCentavos, duracaoMin };
 }
 
-export function descreverServico({ mao, pe }) {
-  if (mao && pe) return "mão e pé";
-  if (mao) return "mão";
-  if (pe) return "pé";
-  return "";
+const juntarComE = (itens) => itens.length < 2 ? itens.join("") : `${itens.slice(0, -1).join(", ")} e ${itens.at(-1)}`;
+
+export function descreverServico({ mao, pe, extras = [] }) {
+  const base = mao && pe ? "mão e pé" : mao ? "mão" : pe ? "pé" : "";
+  const nomes = extras.map((e) => (e.nome || "").toLowerCase()).filter(Boolean);
+  return nomes.length ? `${base} + ${juntarComE(nomes)}` : base;
 }
 
 export function validarAtendimento(a) {

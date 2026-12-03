@@ -27,7 +27,8 @@ export async function renderFormAtendimento(el, { id, clienteId, dia }) {
 
   const estado = existente
     ? { ...existente }
-    : { clienteId: clienteId || "", mao: true, pe: false, ...precoPara({ mao: true, pe: false }, config.tabelaPrecos), status: "marcado", pago: false, formaPagamento: "pix", observacao: "" };
+    : { clienteId: clienteId || "", mao: true, pe: false, extras: [], ...precoPara({ mao: true, pe: false }, config.tabelaPrecos), status: "marcado", pago: false, formaPagamento: "pix", observacao: "" };
+  estado.extras = Array.isArray(estado.extras) ? estado.extras : [];
   let cliente = estado.clienteId ? await obterCliente(estado.clienteId) : null;
   if (!cliente) estado.clienteId = "";
 
@@ -80,18 +81,33 @@ export async function renderFormAtendimento(el, { id, clienteId, dia }) {
   // Mão / Pé
   const botaoMao = h("button", { type: "button" }, "Mão");
   const botaoPe = h("button", { type: "button" }, "Pé");
+  // Extras: os da tabela nos Ajustes, mais algum que o horário já tinha e saiu da tabela.
+  const opcoesExtras = [...config.extras, ...estado.extras.filter((x) => !config.extras.some((e) => e.id === x.id))];
+  const botoesExtras = opcoesExtras.map((e) => {
+    const b = h("button", { type: "button" }, e.nome);
+    b.addEventListener("click", () => {
+      const tem = estado.extras.some((x) => x.id === e.id);
+      estado.extras = tem ? estado.extras.filter((x) => x.id !== e.id) : [...estado.extras, { id: e.id, nome: e.nome }];
+      recalcular();
+    });
+    return [e.id, b];
+  });
   const marcarBotoes = () => {
     botaoMao.setAttribute("aria-pressed", String(estado.mao));
     botaoPe.setAttribute("aria-pressed", String(estado.pe));
+    for (const [id, b] of botoesExtras) b.setAttribute("aria-pressed", String(estado.extras.some((x) => x.id === id)));
   };
-  const alternar = (chave) => {
-    estado[chave] = !estado[chave];
+  const recalcular = () => {
     marcarBotoes();
-    const p = precoPara(estado, config.tabelaPrecos);
+    const p = precoPara(estado, config.tabelaPrecos, config.extras);
     if (p) {
       valor.value = centavosParaTexto(p.valorCentavos);
       duracao.value = String(p.duracaoMin);
     }
+  };
+  const alternar = (chave) => {
+    estado[chave] = !estado[chave];
+    recalcular();
   };
   botaoMao.addEventListener("click", () => alternar("mao"));
   botaoPe.addEventListener("click", () => alternar("pe"));
@@ -101,6 +117,7 @@ export async function renderFormAtendimento(el, { id, clienteId, dia }) {
     areaCliente,
     h("span", { class: "campo-rotulo" }, "Serviço"),
     h("div", { class: "escolha-servico", role: "group", "aria-label": "Serviço" }, botaoMao, botaoPe),
+    botoesExtras.length ? h("div", { class: "pilulas extras", role: "group", "aria-label": "Extras" }, botoesExtras.map(([, b]) => b)) : "",
     h("div", { class: "campos-dupla" }, campo("Data", data), campo("Hora", hora)),
     h("div", { class: "campos-dupla" }, campo("Valor (R$)", valor), campo("Duração (min)", duracao)),
     campo("Observação", obs),
