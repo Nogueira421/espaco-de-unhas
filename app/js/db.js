@@ -2,7 +2,9 @@
 import { completarConfig } from "./logic/defaults.js";
 
 const NOME = "minhas-unhas";
-const VERSAO = 1;
+const VERSAO = 2;
+// Listas guardadas além de clientes e atendimentos.
+export const LISTAS = ["espera", "bloqueios", "fotos", "gastos"];
 let conexao = null;
 
 export function abrirBanco() {
@@ -18,6 +20,11 @@ export function abrirBanco() {
         st.createIndex("inicio", "inicio");
       }
       if (!banco.objectStoreNames.contains("config")) banco.createObjectStore("config");
+      // Versão 2: lista de espera, bloqueios de agenda, fotos e gastos.
+      if (!banco.objectStoreNames.contains("espera")) banco.createObjectStore("espera", { keyPath: "id" }).createIndex("clienteId", "clienteId");
+      if (!banco.objectStoreNames.contains("bloqueios")) banco.createObjectStore("bloqueios", { keyPath: "id" }).createIndex("inicio", "inicio");
+      if (!banco.objectStoreNames.contains("fotos")) banco.createObjectStore("fotos", { keyPath: "id" }).createIndex("clienteId", "clienteId");
+      if (!banco.objectStoreNames.contains("gastos")) banco.createObjectStore("gastos", { keyPath: "id" }).createIndex("data", "data");
     };
     req.onsuccess = () => {
       const banco = req.result;
@@ -90,9 +97,12 @@ export function contarAtendimentosDaCliente(id) {
 }
 
 export function excluirCliente(id) {
-  return transacao(["clientes", "atendimentos"], "readwrite", async (tx) => {
-    const ids = await pedido(tx.objectStore("atendimentos").index("clienteId").getAllKeys(id));
-    for (const k of ids) tx.objectStore("atendimentos").delete(k);
+  const ligadas = ["atendimentos", "fotos", "espera"];
+  return transacao(["clientes", ...ligadas], "readwrite", async (tx) => {
+    for (const nome of ligadas) {
+      const ids = await pedido(tx.objectStore(nome).index("clienteId").getAllKeys(id));
+      for (const k of ids) tx.objectStore(nome).delete(k);
+    }
     tx.objectStore("clientes").delete(id);
   });
 }
@@ -132,6 +142,37 @@ export function excluirAtendimento(id) {
   return transacao("atendimentos", "readwrite", (tx) => pedido(tx.objectStore("atendimentos").delete(id)));
 }
 
+// Listas simples: espera, bloqueios, fotos e gastos
+export function listarItens(lista) {
+  return transacao(lista, "readonly", (tx) => pedido(tx.objectStore(lista).getAll()));
+}
+
+export async function salvarItem(lista, item) {
+  const salvo = { ...item, id: item.id || crypto.randomUUID(), criadoEm: item.criadoEm || new Date().toISOString() };
+  await transacao(lista, "readwrite", (tx) => pedido(tx.objectStore(lista).put(salvo)));
+  return salvo;
+}
+
+export function excluirItem(lista, id) {
+  return transacao(lista, "readwrite", (tx) => pedido(tx.objectStore(lista).delete(id)));
+}
+
+export async function bloqueiosEntre(diaInicio, diaFim) {
+  // Um bloqueio que começa antes e termina dentro do período também conta.
+  const todos = await listarItens("bloqueios");
+  return todos.filter((b) => b.inicio <= `${diaFim}T23:59` && b.fim >= `${diaInicio}T00:00`).sort(porInicio);
+}
+
+export async function fotosDaCliente(id) {
+  const lista = await transacao("fotos", "readonly", (tx) => pedido(tx.objectStore("fotos").index("clienteId").getAll(id)));
+  return lista.sort((a, b) => b.criadoEm.localeCompare(a.criadoEm));
+}
+
+export function gastosEntre(diaInicio, diaFim) {
+  return transacao("gastos", "readonly", (tx) =>
+    pedido(tx.objectStore("gastos").index("data").getAll(IDBKeyRange.bound(diaInicio, diaFim))));
+}
+
 // Configuração
 export async function obterConfig() {
   const salva = await transacao("config", "readonly", (tx) => pedido(tx.objectStore("config").get("config")));
@@ -150,11 +191,15 @@ export async function salvarConfig(parcial) {
 
 // Backup
 export async function exportarTudo() {
-  return transacao(["clientes", "atendimentos", "config"], "readonly", async (tx) => ({
-    clientes: await pedido(tx.objectStore("clientes").getAll()),
-    atendimentos: await pedido(tx.objectStore("atendimentos").getAll()),
-    config: completarConfig(await pedido(tx.objectStore("config").get("config"))),
-  }));
+  return transacao(["clientes", "atendimentos", "config", ...LISTAS], "readonly", async (tx) => {
+    const dados = {
+      clientes: await pedido(tx.objectStore("clientes").getAll()),
+      atendimentos: await pedido(tx.objectStore("atendimentos").getAll()),
+      config: completarConfig(await pedido(tx.objectStore("config").get("config"))),
+    };
+    for (const lista of LISTAS) dados[lista] = await pedido(tx.objectStore(lista).getAll());
+    return dados;
+  });
 }
 
 export async function substituirTudo(dados) {
@@ -162,7 +207,7 @@ export async function substituirTudo(dados) {
     throw new Error("Dados inválidos para substituir.");
   }
   const config = completarConfig(dados.config);
-  await transacao(["clientes", "atendimentos", "config"], "readwrite", (tx) => {
+  await transacao(["clientes", "atendimentos", "config", ...LISTAS], "readwrite", (tx) => {
     const cl = tx.objectStore("clientes");
     const at = tx.objectStore("atendimentos");
     const cf = tx.objectStore("config");
@@ -170,6 +215,11 @@ export async function substituirTudo(dados) {
     for (const c of dados.clientes) cl.put(c);
     for (const a of dados.atendimentos) at.put(a);
     cf.put(config, "config");
+    for (const lista of LISTAS) {
+      const st = tx.objectStore(lista);
+      st.clear();
+      for (const item of dados[lista] || []) st.put(item);
+    }
   });
 }
 

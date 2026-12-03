@@ -10,13 +10,17 @@ const dados = {
     { id: "a2", clienteId: "c1", mao: true, pe: true, inicio: "2026-12-10T09:00", duracaoMin: 90, valorCentavos: 6500, status: "marcado", pago: false, formaPagamento: "pix", observacao: "" },
   ],
   config: completarConfig({ ...CONFIG_PADRAO, precosConfirmados: true }),
+  espera: [{ id: "e1", clienteId: "c1", observacao: "", criadoEm: "2026-12-01T10:00:00.000Z" }],
+  bloqueios: [{ id: "b1", inicio: "2026-12-05T12:00", fim: "2026-12-05T13:00", motivo: "Almoço" }],
+  fotos: [{ id: "f1", clienteId: "c1", imagem: "data:image/jpeg;base64,AAAA", criadoEm: "2026-12-01T10:00:00.000Z" }],
+  gastos: [{ id: "g1", data: "2026-12-02", descricao: "Esmaltes", valorCentavos: 8990 }],
 };
 const ERRO = "Esse arquivo não é um backup válido.";
 
 test("ida e volta preserva os dados", () => {
   const b = montarBackup(dados, "2026-12-03T12:00:00.000Z");
   assert.equal(b.app, "minhas-unhas");
-  assert.equal(b.versao, 1);
+  assert.equal(b.versao, 2);
   const r = lerBackup(JSON.stringify(b));
   assert.equal(r.ok, true);
   assert.deepEqual(r.dados, { ...dados, config: { ...dados.config, ultimoBackupEm: "2026-12-03T12:00:00.000Z" } });
@@ -45,7 +49,7 @@ test("listas com itens quebrados são recusadas", () => {
 });
 
 test("versão mais nova é recusada com mensagem própria", () => {
-  const b = { ...montarBackup(dados, "2026-12-03T12:00:00.000Z"), versao: 2 };
+  const b = { ...montarBackup(dados, "2026-12-03T12:00:00.000Z"), versao: 3 };
   assert.deepEqual(lerBackup(JSON.stringify(b)), {
     ok: false, erro: "Esse backup foi feito por uma versão mais nova do app. Atualize o app e tente de novo.",
   });
@@ -71,4 +75,17 @@ test("lembrete de backup depois de 7 dias", () => {
 test("restaurar conta o próprio backup como o último backup feito", () => {
   const b = montarBackup({ ...dados, config: { ...dados.config, ultimoBackupEm: null } }, "2026-12-03T12:00:00.000Z");
   assert.equal(lerBackup(JSON.stringify(b)).dados.config.ultimoBackupEm, "2026-12-03T12:00:00.000Z");
+});
+
+test("backup da versão 1 (sem as listas novas) ainda abre, com as listas vazias", () => {
+  const b = { app: "minhas-unhas", versao: 1, exportadoEm: "2026-12-03T12:00:00.000Z", clientes: dados.clientes, atendimentos: dados.atendimentos, config: dados.config };
+  const r = lerBackup(JSON.stringify(b));
+  assert.equal(r.ok, true);
+  assert.deepEqual([r.dados.espera, r.dados.bloqueios, r.dados.fotos, r.dados.gastos], [[], [], [], []]);
+});
+
+test("gasto quebrado no backup é recusado", () => {
+  const b = structuredClone(montarBackup(dados, "2026-12-03T12:00:00.000Z"));
+  b.gastos.push({ id: "g2", descricao: "sem valor" });
+  assert.deepEqual(lerBackup(JSON.stringify(b)), { ok: false, erro: ERRO });
 });

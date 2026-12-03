@@ -90,3 +90,45 @@ test("se o sistema fechar a conexão do banco, o app reconecta sozinho", async (
   await db.salvarCliente({ nome: "Depois" });
   assert.deepEqual((await db.listarClientes()).map((c) => c.nome), ["Antes", "Depois"]);
 });
+
+test("lista de espera, bloqueios, fotos e gastos ficam salvos e vão no backup", async () => {
+  const ana = await db.salvarCliente({ nome: "Ana" });
+  const e = await db.salvarItem("espera", { clienteId: ana.id, observacao: "qualquer tarde" });
+  assert.ok(e.id && e.criadoEm);
+  await db.salvarItem("bloqueios", { inicio: "2026-12-05T12:00", fim: "2026-12-05T13:00", motivo: "Almoço" });
+  await db.salvarItem("bloqueios", { inicio: "2026-12-09T00:00", fim: "2026-12-09T23:59", motivo: "Folga" });
+  await db.salvarItem("fotos", { clienteId: ana.id, imagem: "data:image/jpeg;base64,AAAA" });
+  await db.salvarItem("gastos", { data: "2026-12-02", descricao: "Esmaltes", valorCentavos: 8990 });
+  await db.salvarItem("gastos", { data: "2026-11-20", descricao: "Algodão", valorCentavos: 1200 });
+
+  assert.equal((await db.listarItens("espera")).length, 1);
+  assert.deepEqual((await db.bloqueiosEntre("2026-12-05", "2026-12-05")).map((b) => b.motivo), ["Almoço"]);
+  assert.equal((await db.fotosDaCliente(ana.id)).length, 1);
+  assert.deepEqual((await db.gastosEntre("2026-12-01", "2026-12-31")).map((g) => g.descricao), ["Esmaltes"]);
+
+  const tudo = await db.exportarTudo();
+  assert.equal(tudo.espera.length, 1);
+  assert.equal(tudo.bloqueios.length, 2);
+  assert.equal(tudo.fotos.length, 1);
+  assert.equal(tudo.gastos.length, 2);
+
+  await db.excluirItem("gastos", tudo.gastos[0].id);
+  assert.equal((await db.listarItens("gastos")).length, 1);
+});
+
+test("excluir cliente apaga as fotos dela e tira da lista de espera", async () => {
+  const ana = await db.salvarCliente({ nome: "Ana" });
+  const bia = await db.salvarCliente({ nome: "Bia" });
+  await db.salvarItem("fotos", { clienteId: ana.id, imagem: "data:," });
+  await db.salvarItem("espera", { clienteId: ana.id });
+  await db.salvarItem("espera", { clienteId: bia.id });
+  await db.excluirCliente(ana.id);
+  assert.deepEqual(await db.fotosDaCliente(ana.id), []);
+  assert.deepEqual((await db.listarItens("espera")).map((e) => e.clienteId), [bia.id]);
+});
+
+test("restaurar backup antigo (sem as listas novas) limpa as listas novas", async () => {
+  await db.salvarItem("gastos", { data: "2026-12-02", descricao: "Esmaltes", valorCentavos: 8990 });
+  await db.substituirTudo({ clientes: [], atendimentos: [], config: completarConfig({}) });
+  assert.deepEqual(await db.listarItens("gastos"), []);
+});
